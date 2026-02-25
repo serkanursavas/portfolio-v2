@@ -7,18 +7,7 @@ on:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Mac Mini'ye SSH ile Deploy
-        run: |
-          echo "${{ secrets.MAC_MINI_SSH_KEY }}" > private_key
-          chmod 600 private_key
-          ssh -o StrictHostKeyChecking=no \
-              -i private_key \
-              -p ${{ secrets.MAC_MINI_SSH_PORT }} \
-              ${{ secrets.MAC_MINI_USER }}@${{ secrets.MAC_MINI_HOST }} \
-              "bash ~/portfolio-v2/deployment/scripts/deploy.sh"
-          rm -f private_key
+      - name: Deploy
+        run: bash ~/portfolio-v2/deployment/scripts/deploy.sh
