@@ -2,7 +2,7 @@
 
 // Masadaki eski bilgisayar (siyah ekran, yeşil fosfor). Hepsi koddan üretilmiş basit şekiller; model dosyası yok.
 
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
@@ -10,6 +10,8 @@ import { desk, layout } from '../layout'
 import { content, palette, t } from '../content'
 import { scrollStore } from '../scrollStore'
 import { GLYPHS, fontFamily, fx, rng } from './shared'
+import Room from './Room'
+import ToyBike, { emblemTexture } from './ToyBike'
 
 // ─── CRT ekranı ──────────────────────────────────────────────────
 const crtVertex = /* glsl */ `
@@ -351,17 +353,33 @@ function Lamp() {
   )
 }
 
+// Kupa: üzerinde yeşil sport-touring motor çıkartması
 function Mug() {
   const [x, y, z] = desk.mug
+  const [tex, setTex] = useState(null)
+  useEffect(() => {
+    let t
+    const family = fontFamily('--font-geist-mono')
+    let dead = false
+    ;(document.fonts?.ready ?? Promise.resolve()).then(() => {
+      if (dead) return
+      t = emblemTexture(family, palette.accent)
+      setTex(t)
+    })
+    return () => {
+      dead = true
+      t?.dispose()
+    }
+  }, [])
   return (
-    <group position={[x, y + 0.02, z]}>
+    <group position={[x, y, z]} rotation={[0, desk.mugRotation, 0]}>
       <mesh>
-        <cylinderGeometry args={[0.1, 0.09, 0.22, 24]} />
-        <meshStandardMaterial color="#3b4a5e" roughness={0.6} />
+        <cylinderGeometry args={[0.1, 0.09, 0.22, 32]} />
+        <meshStandardMaterial key={tex ? 'tex' : 'plain'} color={tex ? '#ffffff' : '#1b2330'} map={tex} roughness={0.55} />
       </mesh>
       <mesh position={[0.11, 0.01, 0]} rotation={[0, 0, Math.PI / 2]}>
         <torusGeometry args={[0.055, 0.015, 8, 20]} />
-        <meshStandardMaterial color="#3b4a5e" roughness={0.6} />
+        <meshStandardMaterial color="#1b2330" roughness={0.55} />
       </mesh>
     </group>
   )
@@ -374,20 +392,13 @@ export default function Desk({ lang }) {
   })
   return (
     <group>
-      {/* Duvar ve masa */}
-      <mesh position={[0, 1.5, -1.7]}>
-        <planeGeometry args={[24, 10]} />
-        <meshStandardMaterial color={palette.wall} roughness={1} />
-      </mesh>
-      <mesh position={[0, -0.8, 0.25]}>
-        <boxGeometry args={[6.4, 0.1, 2.8]} />
-        <meshStandardMaterial color={palette.desk} roughness={0.9} />
-      </mesh>
+      <Room />
       <Monitor lang={lang} />
       <Keyboard />
       <Tower />
       <Lamp />
       <Mug />
+      <ToyBike />
       {/* Ekranın masaya düşen yeşil ışığı */}
       <pointLight ref={glow} position={[0, 0.1, 0.7]} color={palette.accent} intensity={0} distance={3.2} decay={2} />
     </group>

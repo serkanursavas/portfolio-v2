@@ -23,10 +23,12 @@ export default function Scene({ lang, reduced, onReady, paused }) {
     >
       <PerformanceMonitor flipflops={3} onDecline={() => setDpr(1)} onFallback={() => setDegraded(true)} />
       <color attach="background" args={[palette.bg]} />
-      <fog attach="fog" args={[palette.bg, 9, 30]} />
-      <ambientLight intensity={0.55} color="#a9b7cc" />
-      <directionalLight position={[4, 8, 6]} intensity={0.7} color="#cfd8e6" />
-      <hemisphereLight args={['#2b3a52', '#120d08', 0.5]} />
+      <fog attach="fog" args={[palette.bg, 11, 34]} />
+      <ambientLight intensity={0.7} color="#a9b7cc" />
+      <directionalLight position={[4, 8, 6]} intensity={0.75} color="#cfd8e6" />
+      {/* Soldan yumuşak, serin dolgu ışığı: sandalye ve masa bacakları karanlıkta kaybolmasın */}
+      <directionalLight position={[-6, 4, 7]} intensity={0.35} color="#9fb4d6" />
+      <hemisphereLight args={['#2b3a52', '#120d08', 0.7]} />
 
       <CameraRig reduced={reduced} onReady={onReady} />
       <Desk lang={lang} />
