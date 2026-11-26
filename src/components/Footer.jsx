@@ -47,7 +47,7 @@ const Footer = () => {
             </div>
           </div>
         </div>
-        <p className="mt-12 text-center text-grey">© Copyright 2025. Made by Serkan</p>
+        <p className="mt-12 text-center text-grey">© Copyright {new Date().getFullYear()}. Made by Serkan</p>
       </div>
     </div>
   );

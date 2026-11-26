@@ -71,7 +71,7 @@ body {
 }
 
 /* Portfolio scaling - sadece admin olmayan sayfalar için */
-body:not(:has(.admin-layout)) {
+body:not(:has(.admin-layout)):not(:has(.exp-root)) {
   transform: scale(0.8);
   transform-origin: top left;
   width: 125%; /* 100% / 0.8 = 125% to compensate for scaling */
@@ -84,6 +84,15 @@ body:has(.admin-layout) {
   width: 100%;
   height: 100vh;
   overflow: hidden;
+}
+
+/* 3D deneyim: ölçekleme yok (position: fixed'i bozar), kendi zemini */
+html:has(.exp-root),
+body:has(.exp-root) {
+  transform: none;
+  width: 100%;
+  height: auto;
+  background: #060708;
 }
 
 /* Admin layout container full height */

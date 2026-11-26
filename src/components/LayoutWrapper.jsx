@@ -24,6 +24,16 @@ const LayoutWrapper = ({ children }) => {
     return <div className="admin-layout h-screen overflow-hidden">{children}</div>
   }
 
+  // 3D deneyim kendi tam ekran düzenini kullanır
+  if (pathname === '/') {
+    return (
+      <>
+        <AnalyticsProvider />
+        {children}
+      </>
+    )
+  }
+
   return (
     <div className="relative overflow-hidden">
       <AnalyticsProvider />
