@@ -303,7 +303,6 @@ export default function Experience({ lang = 'en' }) {
   }, [goTo, mode])
 
   const is3d = mode === '3d'
-  const activeSection = stops[active].section
   const onShell = is3d && !!stops[active].shell
 
   // Masaüstü ekranı kapladıktan sonra 3D çizimi durdur; çıkarken hemen başlat.
@@ -359,26 +358,6 @@ export default function Experience({ lang = 'en' }) {
         </nav>
       </header>
 
-      {is3d && (
-        <nav aria-label={t(ui.sections.journey, lang)} className="exp-mono fixed right-4 top-1/2 z-20 hidden -translate-y-1/2 sm:block">
-          <ol className="space-y-3 text-[11px]">
-            {sections.map(s => (
-              <li key={s}>
-                <button
-                  type="button"
-                  onClick={() => goTo(sectionStartIndex[s])}
-                  aria-current={activeSection === s ? 'true' : undefined}
-                  className={`flex w-full items-center justify-end gap-2 ${activeSection === s ? 'text-[var(--accent)]' : 'text-[var(--muted)] hover:text-[var(--ink)]'}`}
-                >
-                  <span>{t(ui.sections[s], lang)}</span>
-                  <span className={`inline-block h-px transition-all ${activeSection === s ? 'w-6 bg-[var(--accent)]' : 'w-3 bg-[var(--line)]'}`} />
-                </button>
-              </li>
-            ))}
-          </ol>
-        </nav>
-      )}
-
       <main id="content" className={`relative z-10 ${is3d ? '' : 'space-y-20 pb-24 pt-24'}`}>
         {stops.map((stop, i) => {
           // 2D'de terminal adımları tek bir düz terminal olarak, açılış durağının hemen ardından gösterilir.
@@ -386,7 +365,7 @@ export default function Experience({ lang = 'en' }) {
           return (
             <section key={stop.id} id={stop.id} className={is3d ? 'exp-stop relative h-screen' : 'relative scroll-mt-20'}>
               <Panel stop={stop} lang={lang} active={i === active} mode={mode} reduced={reduced} ready={ready} />
-              {!is3d && stop.id === 'journey' && <Desktop lang={lang} active={active} mode={mode} reduced={reduced} goTo={goTo} visible />}
+              {!is3d && stop.id === 'about' && <Desktop lang={lang} active={active} mode={mode} reduced={reduced} goTo={goTo} visible />}
             </section>
           )
         })}

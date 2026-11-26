@@ -82,6 +82,21 @@ function Cat({ m, lang }) {
   )
 }
 
+function About({ lang }) {
+  return (
+    <div className="my-1 border-l border-[var(--line)] pl-4">
+      <p className="text-[var(--muted)]"># {t(ui.sections.about, lang).toLowerCase()}</p>
+      <h2 className="text-[30px] leading-tight text-[var(--accent)] sm:text-[36px]">Serkan Ursavaş</h2>
+      <p className="text-[var(--accent2)]">{t(content.hero.role, lang)}</p>
+      {t(content.about, lang).map(p => (
+        <p key={p.slice(0, 24)} className="mt-2 max-w-[66ch] text-[var(--soft)]">
+          {p}
+        </p>
+      ))}
+    </div>
+  )
+}
+
 function Neofetch({ lang }) {
   const n = ui.shell.neofetch
   const rows = [
@@ -131,6 +146,8 @@ function Output({ out, lang }) {
       )
     case 'neofetch':
       return <Neofetch lang={lang} />
+    case 'about':
+      return <About lang={lang} />
     case 'sl':
       return <p className="text-[var(--muted)]">{t(ui.shell.slOops, lang)}</p>
     case 'help':
@@ -217,6 +234,57 @@ function Clock() {
     return () => clearInterval(id)
   }, [])
   return <span>{now ? now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '--:--'}</span>
+}
+
+// Masaüstü arka planında birkaç soluk Matrix sütunu. Yalnızca görünürken ve
+// "hareketi azalt" kapalıyken çizilir; saniyede ~20 kare yeter.
+const RAIN_GLYPHS = '0123456789ABCDEF<>/=+*#%$&{}[]|:;'
+function DesktopRain({ active }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const canvas = ref.current
+    if (!canvas || !active) return
+    const ctx = canvas.getContext('2d')
+    const root = document.querySelector('.exp-root')
+    const family = (root && getComputedStyle(root).getPropertyValue('--font-crt').trim()) || 'monospace'
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    const size = () => {
+      canvas.width = canvas.clientWidth * dpr
+      canvas.height = canvas.clientHeight * dpr
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    }
+    size()
+    window.addEventListener('resize', size)
+    const W = () => canvas.clientWidth
+    const H = () => canvas.clientHeight
+    const cols = Array.from({ length: 14 }, () => ({ x: Math.random(), y: Math.random() * H(), v: 40 + Math.random() * 60, glyphs: [] }))
+    let raf
+    let last = 0
+    const tick = now => {
+      raf = requestAnimationFrame(tick)
+      if (now - last < 50) return
+      const dt = (now - last) / 1000
+      last = now
+      ctx.clearRect(0, 0, W(), H())
+      ctx.font = `18px ${family}`
+      cols.forEach(c => {
+        c.y += c.v * Math.min(dt, 0.1)
+        if (c.y > H() + 220) c.y = -20
+        for (let k = 0; k < 10; k++) {
+          if (!c.glyphs[k] || Math.random() < 0.04) c.glyphs[k] = RAIN_GLYPHS[(Math.random() * RAIN_GLYPHS.length) | 0]
+          ctx.fillStyle = k === 0 ? 'rgba(157,255,191,0.28)' : `rgba(60,242,123,${0.12 - k * 0.011})`
+          ctx.fillText(c.glyphs[k], c.x * W(), c.y - k * 20)
+        }
+      })
+    }
+    raf = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('resize', size)
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+    }
+  }, [active])
+  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
 }
 
 function Moto({ onDone }) {
@@ -307,12 +375,13 @@ export default function Desktop({ lang, active, mode, reduced, goTo, visible }) 
       case 'ls':
         if (cwd === '~/journey') return say({ type: 'ls', items: content.journey.map(m => m.file) })
         if (cwd === '~/projects') return say({ type: 'ls', items: content.projects.map(p => `${p.slug}/`) })
-        return say({ type: 'ls', items: ['journey/', 'projects/', 'contact.sh'] })
+        return say({ type: 'ls', items: ['about.md', 'journey/', 'projects/', 'contact.sh'] })
       case 'cd':
         if (/journey/.test(arg)) return go('sh-journey')
         if (/projects/.test(arg)) return go('projects')
         return say(null)
       case 'cat': {
+        if (arg === 'about.md' || arg === 'about') return go('sh-about')
         const m = content.journey.find(x => x.file === arg || x.file.startsWith(arg))
         return m ? go(m.id) : say({ type: 'text', tone: 'muted', text: `cat: ${arg || '?'}: No such file` })
       }
@@ -357,6 +426,7 @@ export default function Desktop({ lang, active, mode, reduced, goTo, visible }) 
 
   const windowProject = is3d && current?.out?.type === 'open' && (play.stop !== active || play.out) ? current.out.data : null
   const icons = [
+    { label: 'about.md', kind: 'file', to: 'sh-about' },
     { label: 'journey/', kind: 'folder', to: 'sh-journey' },
     { label: 'projects/', kind: 'folder', to: 'projects' },
     { label: 'neofetch', kind: 'file', to: 'skills' },
@@ -432,6 +502,7 @@ export default function Desktop({ lang, active, mode, reduced, goTo, visible }) 
       aria-hidden={!visible}
       className={`exp-desktop crt-screen fixed inset-0 z-[15] ${visible ? 'is-on visible opacity-100' : 'is-off invisible opacity-0'}`}
     >
+      <DesktopRain active={visible && !reduced} />
       {/* Masaüstü simgeleri */}
       <nav aria-label="Desktop" className="exp-crt absolute left-6 top-24 hidden flex-col gap-6 text-[18px] text-[var(--ink)] sm:flex">
         {icons.map(ic => (

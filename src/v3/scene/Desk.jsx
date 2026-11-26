@@ -11,6 +11,7 @@ import { content, palette, t } from '../content'
 import { scrollStore } from '../scrollStore'
 import { GLYPHS, fontFamily, fx, rng } from './shared'
 import Room from './Room'
+import WallRain from './WallRain'
 import { mugTexture } from './mugEmblem'
 
 // ─── CRT ekranı ──────────────────────────────────────────────────
@@ -121,7 +122,7 @@ function CrtScreen({ lang }) {
 
 const GREEN = palette.accent
 const GREEN_DIM = 'rgba(60,242,123,0.45)'
-const GREEN_FAINT = 'rgba(60,242,123,0.05)'
+const GREEN_FAINT = 'rgba(60,242,123,0.11)'
 const CYAN = palette.accent2
 
 function drawScreen(ctx, canvas, s, time, crt, lang, reduced) {
@@ -167,7 +168,7 @@ function drawScreen(ctx, canvas, s, time, crt, lang, reduced) {
       'SERKAN-OS BIOS 3.0',
       'CPU ............... OK',
       'MEMORY TEST ... 65536K OK',
-      lang === 'tr' ? 'YOLCULUK.SYS YÜKLENİYOR' : 'LOADING JOURNEY.SYS',
+      lang === 'tr' ? 'SERKAN-OS YÜKLENİYOR' : 'LOADING SERKAN-OS',
     ]
     const shown = reduced ? lines.length : Math.min(lines.length, Math.floor(age / 0.18) + 1)
     lines.slice(0, shown).forEach((l, i) => line(l, 36, 40 + i * 44, 32, i === 0 ? GREEN_DIM : GREEN))
@@ -178,7 +179,7 @@ function drawScreen(ctx, canvas, s, time, crt, lang, reduced) {
     ctx.strokeRect(36, 256, W - 72, 14)
     ctx.fillStyle = GREEN
     ctx.fillRect(40, 260, (W - 80) * p, 6)
-    line(`> BOOT 2018${blink ? '_' : ''}`, 36, 320, 40, GREEN)
+    line(`> LOGIN serkan${blink ? '_' : ''}`, 36, 320, 40, GREEN)
   } else {
     line(lang === 'tr' ? '> İLETİŞİM' : '> CONTACT', 36, 60, 56, GREEN)
     line(lang === 'tr' ? 'YENİ PROJELERE AÇIK' : 'OPEN TO NEW PROJECTS', 36, 150, 32, GREEN_DIM)
@@ -303,14 +304,52 @@ function Tower() {
 }
 
 // ─── Lamba ───────────────────────────────────────────────────────
+// Taban → dirsek → başlık birbirine bağlı kollar; başlık ışığın düştüğü noktaya bakar.
+const LAMP_ELBOW = [1.85, 0.45, -0.6]
+const LAMP_HEAD = [1.3, 0.62, 0.0]
+const LAMP_TARGET = [0.35, -0.75, 0.75] // klavyenin sağı ve kupa
+
+const lampMetal = { color: '#1d2531', roughness: 0.5, metalness: 0.4 }
+
+// İki nokta arasına uzanan silindir
+function Segment({ from, to, radius }) {
+  const { position, quaternion, length } = useMemo(() => {
+    const a = new THREE.Vector3(...from)
+    const b = new THREE.Vector3(...to)
+    const dir = b.clone().sub(a)
+    return {
+      position: a.clone().add(b).multiplyScalar(0.5),
+      quaternion: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize()),
+      length: dir.length(),
+    }
+  }, [from, to])
+  return (
+    <mesh position={position} quaternion={quaternion}>
+      <cylinderGeometry args={[radius, radius, length, 10]} />
+      <meshStandardMaterial {...lampMetal} />
+    </mesh>
+  )
+}
+
 function Lamp() {
   const spot = useRef()
-  const bulb = useRef()
-  const target = useMemo(() => new THREE.Object3D(), [])
   const [x, y, z] = desk.lamp
-  const head = [x - 0.4, y + 1.25, z + 0.55]
+  const base = useMemo(() => [x, y + 0.04, z], [x, y, z])
+  const { target, shadeQuat, shadePos, bulbPos, lightPos } = useMemo(() => {
+    const head = new THREE.Vector3(...LAMP_HEAD)
+    const dir = new THREE.Vector3(...LAMP_TARGET).sub(head).normalize()
+    const target = new THREE.Object3D()
+    target.position.set(...LAMP_TARGET)
+    return {
+      target,
+      // Şapkanın geniş ağzı (−Y) hedefe dönük
+      shadeQuat: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir),
+      shadePos: head.clone().addScaledVector(dir, 0.08),
+      bulbPos: head.clone().addScaledVector(dir, 0.15),
+      lightPos: head.clone().addScaledVector(dir, 0.12),
+    }
+  }, [])
   useEffect(() => {
-    target.position.set(0.3, -0.75, 0.7)
     if (spot.current) spot.current.target = target
   }, [target])
   useFrame(() => {
@@ -321,34 +360,25 @@ function Lamp() {
       <primitive object={target} />
       <mesh position={[x, y + 0.02, z]}>
         <cylinderGeometry args={[0.17, 0.19, 0.04, 24]} />
-        <meshStandardMaterial color="#1d2531" roughness={0.5} metalness={0.4} />
+        <meshStandardMaterial {...lampMetal} />
       </mesh>
-      <mesh position={[x - 0.05, y + 0.55, z + 0.05]} rotation={[0.18, 0, 0.2]}>
-        <cylinderGeometry args={[0.018, 0.018, 1.1, 8]} />
-        <meshStandardMaterial color="#1d2531" roughness={0.5} metalness={0.4} />
-      </mesh>
-      <mesh position={[x - 0.27, y + 1.13, z + 0.32]} rotation={[0.9, 0, 0.8]}>
-        <cylinderGeometry args={[0.016, 0.016, 0.62, 8]} />
-        <meshStandardMaterial color="#1d2531" roughness={0.5} metalness={0.4} />
-      </mesh>
-      <mesh position={head} rotation={[-0.5, 0, 0.55]}>
+      <Segment from={base} to={LAMP_ELBOW} radius={0.018} />
+      <Segment from={LAMP_ELBOW} to={LAMP_HEAD} radius={0.016} />
+      {[LAMP_ELBOW, LAMP_HEAD].map((p, i) => (
+        <mesh key={i} position={p}>
+          <sphereGeometry args={[0.03, 12, 12]} />
+          <meshStandardMaterial {...lampMetal} />
+        </mesh>
+      ))}
+      <mesh position={shadePos} quaternion={shadeQuat}>
         <cylinderGeometry args={[0.06, 0.22, 0.26, 24, 1, true]} />
-        <meshStandardMaterial color="#1d2531" roughness={0.5} metalness={0.4} side={THREE.DoubleSide} />
+        <meshStandardMaterial {...lampMetal} side={THREE.DoubleSide} />
       </mesh>
-      <mesh ref={bulb} position={[head[0] + 0.03, head[1] - 0.08, head[2] + 0.03]}>
+      <mesh position={bulbPos}>
         <sphereGeometry args={[0.055, 16, 16]} />
         <meshBasicMaterial color="#fff2de" toneMapped={false} />
       </mesh>
-      <spotLight
-        ref={spot}
-        position={[head[0], head[1] - 0.05, head[2]]}
-        angle={0.75}
-        penumbra={0.8}
-        distance={6}
-        decay={1.6}
-        color="#ffeedd"
-        intensity={0}
-      />
+      <spotLight ref={spot} position={lightPos} angle={0.6} penumbra={0.8} distance={6} decay={1.6} color="#ffeedd" intensity={0} />
     </group>
   )
 }
@@ -393,6 +423,7 @@ export default function Desk({ lang }) {
   return (
     <group>
       <Room />
+      <WallRain />
       <Monitor lang={lang} />
       <Keyboard />
       <Tower />

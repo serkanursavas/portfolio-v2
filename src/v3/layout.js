@@ -43,7 +43,8 @@ const shell = (id, section, cwd, cmd, out) => ({
 
 const stops = [
   { id: 'hero', section: 'hero', kind: 'hero', world: 'desk', panel: 'left', focus: [0, -0.6, 0.35], cam: [2.9, 1.0, 5.7], crt: 'hero' },
-  { id: 'journey', section: 'journey', kind: 'intro', world: 'desk', panel: 'left', focus: desk.screen.center, cam: BOOT_CAM, crt: 'boot' },
+  { id: 'about', section: 'about', kind: 'intro', world: 'desk', panel: 'left', focus: desk.screen.center, cam: BOOT_CAM, crt: 'boot' },
+  shell('sh-about', 'about', '~', 'cat about.md', { type: 'about' }),
   shell('sh-journey', 'journey', '~', 'cd ~/journey && ls', { type: 'ls', items: content.journey.map(m => m.file) }),
   ...content.journey.map(m => shell(m.id, 'journey', '~/journey', `cat ${m.file}`, { type: 'cat', data: m })),
   shell('projects', 'projects', '~/journey', 'cd ~/projects && ls', { type: 'ls', items: content.projects.map(p => `${p.slug}/`) }),

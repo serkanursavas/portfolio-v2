@@ -24,15 +24,16 @@ export const site = {
 export const ui = {
   sections: {
     hero: { en: 'Power on', tr: 'Açılış' },
+    about: { en: 'About', tr: 'Hakkımda' },
     journey: { en: 'Journey', tr: 'Yolculuk' },
     projects: { en: 'Projects', tr: 'Projeler' },
     skills: { en: 'Skills', tr: 'Yetenekler' },
     contact: { en: 'Contact', tr: 'İletişim' },
   },
   intro: {
-    journey: { en: 'Booting the story, from the first day of university.', tr: 'Hikâye yükleniyor; üniversitenin ilk gününden başlayarak.' },
+    about: { en: 'Booting up. First, a little about me.', tr: 'Sistem açılıyor. Önce kısaca ben.' },
   },
-  hint: { en: 'scroll · ↑ ↓ · 1–5', tr: 'kaydır · ↑ ↓ · 1–5' },
+  hint: { en: 'scroll · ↑ ↓ · 1–6', tr: 'kaydır · ↑ ↓ · 1–6' },
   kind: {
     education: { en: 'education', tr: 'eğitim' },
     work: { en: 'work', tr: 'iş' },
@@ -55,6 +56,7 @@ export const ui = {
     slOops: { en: 'oops — meant ls. (sl: sport bike, not a train)', tr: 'pardon — ls olacaktı. (sl: tren değil, sport motor)' },
     help: {
       en: [
+        ['cat about.md', 'about me'],
         ['ls', 'list the current folder'],
         ['cd journey | projects', 'go to a section'],
         ['cat <file>', 'read a journey entry'],
@@ -64,6 +66,7 @@ export const ui = {
         ['clear', 'clear what you typed'],
       ],
       tr: [
+        ['cat about.md', 'hakkımda'],
         ['ls', 'bulunduğun klasörü listele'],
         ['cd journey | projects', 'bir bölüme git'],
         ['cat <dosya>', 'yolculuktan bir durağı oku'],
@@ -90,6 +93,20 @@ export const content = {
       tr: 'Web ve mobil ürünleri uçtan uca geliştiriyorum — veritabanından son piksele.',
     },
     location: { en: 'Turkey', tr: 'Türkiye' },
+  },
+
+  // Hakkımda — 2024 CV'sindeki profil yazısının bugüne uyarlanmış hâli
+  about: {
+    en: [
+      'Being able to teach myself is the quality I trust most. It has made me a quick, adaptable learner who keeps up with new technologies and enjoys putting them to real use.',
+      'I started with the front end — React and Tailwind CSS — and grew into full-stack work. Today I build enterprise software with Java / Spring Boot and Vue, and my own products with React and React Native.',
+      'The full-stack projects from my internships and the products I build on my own show the same thing: I learn fast and turn new tools into working software.',
+    ],
+    tr: [
+      'Kendi kendime öğrenebilmem, en çok güvendiğim özelliğim. Bu sayede hızlı öğrenen, değişime kolay uyum sağlayan biri oldum; yeni teknolojileri takip etmeyi ve onları gerçek işlerde kullanmayı seviyorum.',
+      'Ön yüzle, React ve Tailwind CSS ile başladım; zamanla full-stack geliştirmeye geçtim. Bugün kurumsal yazılımda Java / Spring Boot ve Vue, kendi ürünlerimde React ve React Native kullanıyorum.',
+      'Stajlarımda geliştirdiğim full-stack projeler ve kendi başıma yaptığım ürünler aynı şeyi gösteriyor: hızlı öğreniyor, yeni araçları çalışan yazılıma dönüştürüyorum.',
+    ],
   },
 
   // Yolculuk — üniversiteyle başlar. chip: anakarttaki çipin üstünde yazan kısa etiket.
@@ -250,7 +267,7 @@ export const content = {
   cameos: [{ id: 'motorcycle', before: 'skills' }],
 }
 
-export const sections = ['hero', 'journey', 'projects', 'skills', 'contact']
+export const sections = ['hero', 'about', 'journey', 'projects', 'skills', 'contact']
 
 // İki renk: Matrix yeşili (ana) + buz mavisi (ikinci); zemin gece mavisi.
 export const palette = {

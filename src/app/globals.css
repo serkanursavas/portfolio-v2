@@ -100,6 +100,12 @@ body:has(.exp-root) {
 /* Her durak tam ekrana oturur; trackpad'de bile tek seferde tek durak */
 html:has(.exp-root.is-3d) {
   scroll-snap-type: y mandatory;
+  /* 3D'de kaydırma çubuğu gizli; kaydırma, klavye ve dokunma çalışmaya devam eder */
+  scrollbar-width: none;
+}
+
+html:has(.exp-root.is-3d)::-webkit-scrollbar {
+  display: none;
 }
 
 .exp-stop {
