@@ -210,10 +210,9 @@ func setupRoutes(router *gin.Engine, cfg *config.Config) {
 	// Health check endpoint
 	router.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
-			"status":  "healthy",
-			"message": "Portfolio Backend API is running",
-			"version": "1.0.0",
-			"deployment_test": "🔵 Backend Auto Deployment Test - Mavi versiyon!",
+			"status":    "healthy",
+			"message":   "Portfolio Backend API is running",
+			"version":   "1.0.0",
 			"timestamp": time.Now().Format("2006-01-02 15:04:05"),
 		})
 	})
