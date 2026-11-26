@@ -1,28 +1,25 @@
 import { site, t } from './content'
-import { cvPath, homePath } from './paths'
-
-const CV_TITLE = { en: 'CV — Serkan Ursavaş', tr: 'CV — Serkan Ursavaş' }
+import { homePath } from './paths'
 
 // Sayfa meta bilgisi + iki dil arasında hreflang bağlantıları
-export function pageMetadata(lang, page = 'home') {
-  const path = page === 'cv' ? cvPath : homePath
-  const title = page === 'cv' ? t(CV_TITLE, lang) : t(site.meta.title, lang)
+export function pageMetadata(lang) {
+  const title = t(site.meta.title, lang)
   const description = t(site.meta.description, lang)
   return {
     metadataBase: new URL(site.url),
     title,
     description,
     alternates: {
-      canonical: path(lang),
-      languages: { en: path('en'), tr: path('tr'), 'x-default': path('en') },
+      canonical: homePath(lang),
+      languages: { en: homePath('en'), tr: homePath('tr'), 'x-default': homePath('en') },
     },
     openGraph: {
       title,
       description,
-      url: path(lang),
+      url: homePath(lang),
       siteName: site.name,
       locale: lang === 'tr' ? 'tr_TR' : 'en_US',
-      type: page === 'cv' ? 'profile' : 'website',
+      type: 'website',
     },
   }
 }

@@ -1,5 +1,7 @@
-// Sinyal — tüm içerik tek kaynaktan. Proje / CV eklemek için yalnızca bu dosyayı düzenle.
+// Tüm içerik tek kaynaktan. Proje / durak eklemek için yalnızca bu dosyayı düzenle.
 // Çevrilebilir metinler { en, tr } nesnesidir; t(value, lang) ile okunur.
+// Gizlilik seviyesi 2: telefon, eski stajlar, ön lisans, staj şirket adları ve şehirler yok;
+// e-posta düz metin olarak sayfada durmaz, tıklayınca kopyalanır.
 
 export const LANGS = ['en', 'tr']
 
@@ -11,42 +13,40 @@ export const site = {
   meta: {
     title: { en: 'Serkan Ursavaş — Full-stack developer', tr: 'Serkan Ursavaş — Full-stack geliştirici' },
     description: {
-      en: 'Full-stack developer in Adana, Turkey. Java / Spring Boot, Vue, React and React Native — web and mobile products end to end.',
-      tr: "Adana'da full-stack geliştirici. Java / Spring Boot, Vue, React ve React Native ile web ve mobil ürünler.",
+      en: 'Full-stack developer. Java / Spring Boot, Vue, React and React Native — web and mobile products end to end.',
+      tr: 'Full-stack geliştirici. Java / Spring Boot, Vue, React ve React Native ile uçtan uca web ve mobil ürünler.',
     },
   },
 }
 
 export const ui = {
   sections: {
-    hero: { en: 'Signal', tr: 'Sinyal' },
+    hero: { en: 'Power on', tr: 'Açılış' },
     journey: { en: 'Journey', tr: 'Yolculuk' },
     projects: { en: 'Projects', tr: 'Projeler' },
     skills: { en: 'Skills', tr: 'Yetenekler' },
     contact: { en: 'Contact', tr: 'İletişim' },
   },
   intro: {
-    journey: { en: 'Education and work, in order.', tr: 'Eğitim ve iş, sırasıyla.' },
-    projects: { en: 'Selected work.', tr: 'Seçili işler.' },
+    journey: { en: 'Booting the story, from the first day of university.', tr: 'Hikâye yükleniyor; üniversitenin ilk gününden başlayarak.' },
+    projects: { en: 'Expansion cards — things I built.', tr: 'Genişleme kartları — yaptığım işler.' },
   },
   hint: { en: 'scroll · ↑ ↓ · 1–5', tr: 'kaydır · ↑ ↓ · 1–5' },
   kind: {
     education: { en: 'education', tr: 'eğitim' },
     work: { en: 'work', tr: 'iş' },
   },
-  parallel: { en: 'parallel', tr: 'paralel' },
-  project: { en: 'project', tr: 'proje' },
-  cv: { en: 'CV', tr: 'CV' },
-  viewCv: { en: 'View & download CV', tr: 'CV’yi görüntüle / indir' },
+  project: { en: 'card', tr: 'kart' },
   blog: { en: 'Blog', tr: 'Blog' },
-  print: { en: 'Print / save as PDF', tr: 'Yazdır / PDF olarak kaydet' },
-  back: { en: '← Back to site', tr: '← Siteye dön' },
+  copyEmail: { en: 'Copy email address', tr: 'E-posta adresini kopyala' },
+  copied: { en: 'Copied', tr: 'Kopyalandı' },
   boot: {
-    renderer: { en: 'initializing renderer', tr: 'renderer başlatılıyor' },
-    lattice: { en: 'building lattice', tr: 'ızgara kuruluyor' },
-    signal: { en: 'signal locked', tr: 'sinyal kilitlendi' },
+    renderer: { en: 'power on', tr: 'güç açılıyor' },
+    lattice: { en: 'warming up the tube', tr: 'tüp ısınıyor' },
+    signal: { en: 'ready', tr: 'hazır' },
   },
   skip: { en: 'Skip to content', tr: 'İçeriğe geç' },
+  live: { en: 'live', tr: 'şu an' },
 }
 
 export const content = {
@@ -57,88 +57,53 @@ export const content = {
       en: 'I build web and mobile products end to end — from the database to the last pixel.',
       tr: 'Web ve mobil ürünleri uçtan uca geliştiriyorum — veritabanından son piksele.',
     },
-    location: { en: 'Adana, Turkey', tr: 'Adana, Türkiye' },
+    location: { en: 'Turkey', tr: 'Türkiye' },
   },
 
-  // Yolculuk (CV) — eskiden yeniye. track: 0 = ana hat, 1 = paralel kol.
+  // Yolculuk — üniversiteyle başlar. chip: anakarttaki çipin üstünde yazan kısa etiket.
   journey: [
     {
-      id: 'm-tfkb',
-      kind: 'work',
-      years: '2013 — 2014',
-      title: { en: 'Intern', tr: 'Stajyer' },
-      org: 'Türkiye Finans Katılım Bankası',
-      place: 'Adana',
-      track: 0,
-    },
-    {
-      id: 'm-mku',
+      id: 'm-uni',
       kind: 'education',
-      years: '2014 — 2016',
-      title: { en: 'Associate degree, Computer Programming', tr: 'Ön lisans, Bilgisayar Programcılığı' },
-      org: { en: 'Mustafa Kemal University', tr: 'Mustafa Kemal Üniversitesi' },
-      track: 0,
-    },
-    {
-      id: 'm-selebrum',
-      kind: 'work',
-      years: '2016',
-      title: { en: 'Web development intern', tr: 'Web geliştirme stajyeri' },
-      org: 'Selebrum Media',
-      place: 'Adana',
-      track: 1,
-    },
-    {
-      id: 'm-cu',
-      kind: 'education',
-      years: '2018 — 2023',
-      title: { en: 'BSc, Computer Engineering', tr: 'Lisans, Bilgisayar Mühendisliği' },
+      years: '2018',
+      chip: { en: 'UNI', tr: 'ÜNİ' },
+      title: { en: 'Started Computer Engineering', tr: 'Bilgisayar Mühendisliği’ne başladım' },
       org: { en: 'Çukurova University', tr: 'Çukurova Üniversitesi' },
-      place: 'Adana',
+    },
+    {
+      id: 'm-intern',
+      kind: 'work',
+      years: '2023',
+      chip: { en: 'INTERN', tr: 'STAJ' },
+      title: { en: 'Two full-stack internships', tr: 'İki full-stack staj' },
+      note: {
+        en: 'Built a CRM application and a survey application with React, Tailwind CSS and Laravel.',
+        tr: 'React, Tailwind CSS ve Laravel ile bir CRM ve bir anket uygulaması geliştirdim.',
+      },
+    },
+    {
+      id: 'm-grad',
+      kind: 'education',
+      years: '2023',
+      chip: { en: 'GRAD', tr: 'MEZUN' },
+      title: { en: 'Graduated', tr: 'Mezun oldum' },
+      org: { en: 'BSc, Computer Engineering', tr: 'Lisans, Bilgisayar Mühendisliği' },
       note: {
         en: 'Final project: Your Chat, a real-time chat app (React, Firebase, Ant Design).',
         tr: 'Bitirme projesi: Your Chat, gerçek zamanlı sohbet uygulaması (React, Firebase, Ant Design).',
       },
-      track: 0,
-    },
-    {
-      id: 'm-evant',
-      kind: 'work',
-      years: '2023',
-      title: { en: 'Intern', tr: 'Stajyer' },
-      org: { en: 'Evant Technology', tr: 'Evant Teknoloji' },
-      place: 'Adana',
-      note: {
-        en: 'Built a CRM application with React, Tailwind CSS and Laravel.',
-        tr: 'React, Tailwind CSS ve Laravel ile bir CRM uygulaması geliştirdim.',
-      },
-      track: 1,
-    },
-    {
-      id: 'm-ind-intern',
-      kind: 'work',
-      years: '2023',
-      title: { en: 'Intern', tr: 'Stajyer' },
-      org: { en: 'IND Software Development', tr: 'IND Yazılım Geliştirme' },
-      place: { en: 'Istanbul', tr: 'İstanbul' },
-      note: {
-        en: 'Built Survey Master, a survey app, with React, Tailwind CSS and Laravel.',
-        tr: 'React, Tailwind CSS ve Laravel ile anket uygulaması Survey Master’ı geliştirdim.',
-      },
-      track: 1,
     },
     {
       id: 'm-ind',
       kind: 'work',
-      years: { en: 'Nov 2024 — present', tr: 'Kas 2024 — devam ediyor' },
+      years: { en: '2024 — now', tr: '2024 — şimdi' },
+      chip: 'CPU',
       title: { en: 'Full-stack developer', tr: 'Full-stack geliştirici' },
       org: 'IND Bilişim',
-      place: 'Adana',
       note: {
-        en: 'Java / Spring Boot and Vue on an enterprise, multi-tenant municipality management platform.',
-        tr: 'Kurumsal, çok kiracılı bir belediye yönetim platformunda Java / Spring Boot ve Vue.',
+        en: 'Java / Spring Boot and Vue on an enterprise, multi-tenant management platform.',
+        tr: 'Kurumsal, çok kiracılı bir yönetim platformunda Java / Spring Boot ve Vue.',
       },
-      track: 0,
       now: true,
     },
   ],
@@ -158,10 +123,10 @@ export const content = {
       id: 'p-portfolio',
       title: 'Portfolio',
       blurb: {
-        en: 'This site: Next.js and Three.js on the front, a Go + Redis API with an admin panel behind it, self-hosted on a Mac mini with a GitHub Actions deploy.',
-        tr: 'Bu site: önde Next.js ve Three.js, arkada admin paneli olan Go + Redis API; GitHub Actions ile Mac mini üzerinde kendi sunucumda.',
+        en: 'This site: Next.js and Three.js on the front, a Go + Redis API with an admin panel behind it, self-hosted with a GitHub Actions deploy.',
+        tr: 'Bu site: önde Next.js ve Three.js, arkada admin paneli olan Go + Redis API; GitHub Actions ile kendi sunucumda.',
       },
-      tech: ['Next.js', 'Three.js', 'Go', 'Redis', 'nginx'],
+      tech: ['Next.js', 'Three.js', 'Go', 'Redis'],
       links: [{ label: 'GitHub', href: 'https://github.com/serkanursavas/portfolio-v2' }],
     },
     {
@@ -188,8 +153,8 @@ export const content = {
       id: 'p-survey',
       title: 'Survey Master',
       blurb: {
-        en: 'Create surveys, share them and collect answers. Built during my internship at IND.',
-        tr: 'Anket oluştur, paylaş, cevapları topla. IND stajımda geliştirdim.',
+        en: 'Create surveys, share them and collect answers. Built during an internship.',
+        tr: 'Anket oluştur, paylaş, cevapları topla. Bir stajda geliştirdim.',
       },
       tech: ['React', 'Laravel', 'Tailwind CSS'],
       links: [{ label: 'GitHub', href: 'https://github.com/serkanursavas/laravel-react-survey' }],
@@ -225,15 +190,9 @@ export const content = {
     },
   ],
 
-  cvSummary: {
-    en: 'Full-stack developer working with Java / Spring Boot and Vue on enterprise software, and with React and React Native on my own products. Self-taught at heart: I like owning a product end to end — data model, API, interface and deployment.',
-    tr: 'Kurumsal yazılımda Java / Spring Boot ve Vue, kendi ürünlerimde React ve React Native ile çalışan full-stack geliştiriciyim. Kendi kendine öğrenmeyi seven biri olarak bir ürünü uçtan uca sahiplenmeyi severim: veri modeli, API, arayüz ve yayına alma.',
-  },
-
-  languages: [{ name: { en: 'Turkish', tr: 'Türkçe' }, level: { en: 'native', tr: 'ana dil' } }, { name: { en: 'English', tr: 'İngilizce' }, level: 'B2' }],
-
   contact: {
-    email: 'serkan.ursavas@icloud.com',
+    // Adres parçalı tutulur; sayfada düz metin olarak durmaz, tıklayınca birleştirilip kopyalanır.
+    email: { user: 'serkan.ursavas', domain: 'icloud.com' },
     line: {
       en: 'Open to new projects and conversations.',
       tr: 'Yeni projelere ve sohbetlere açığım.',
@@ -245,18 +204,29 @@ export const content = {
   },
 
   // "Kara kedi": bölüm geçişinde köşeden bir an geçen kişisel motif.
-  // after: hangi bölümün bitişinde görünsün.
-  cameos: [{ id: 'motorcycle', after: 'journey' }],
+  cameos: [{ id: 'motorcycle', after: 'projects' }],
 }
 
 export const sections = ['hero', 'journey', 'projects', 'skills', 'contact']
 
+// Palet 2 — Gece Mavisi & Kehribar
 export const palette = {
-  void: '#060708',
-  grid: '#3A414A',
-  ink: '#E8E6E3',
-  muted: '#8B929B',
-  line: '#262B31',
-  signal: '#5CF2A0',
-  live: '#FF4D3D',
+  bg: '#131A25',
+  surface: '#1B2431',
+  line: '#26313F',
+  ink: '#E9E4D8',
+  soft: '#C3C7CE',
+  muted: '#8E99A8',
+  accent: '#E8A851',
+  tail: '#FF5A4D',
+  // Masa sahnesi
+  wall: '#151D29',
+  desk: '#2A2520',
+  plastic: '#CFC6B4',
+  plasticDark: '#B8AE99',
+  // Anakart
+  pcb: '#1A3142',
+  trace: '#3A5670',
+  chip: '#0E141C',
+  phosphorBg: '#140F07',
 }

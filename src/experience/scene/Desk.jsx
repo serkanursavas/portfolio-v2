@@ -1,0 +1,395 @@
+'use client'
+
+// Masadaki eski bilgisayar. Hepsi koddan üretilmiş basit şekiller; model dosyası yok.
+
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { RoundedBox } from '@react-three/drei'
+import * as THREE from 'three'
+import { desk, layout } from '../layout'
+import { content, palette, t } from '../content'
+import { scrollStore } from '../scrollStore'
+import { GLYPHS, fontFamily, fx, rng } from './shared'
+
+// ─── CRT ekranı ──────────────────────────────────────────────────
+const crtVertex = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`
+const crtFragment = /* glsl */ `
+  uniform sampler2D uMap;
+  uniform float uTime;
+  uniform float uPower;
+  uniform vec3 uTint;
+  varying vec2 vUv;
+  void main() {
+    vec2 c = vUv - 0.5;
+    vec2 uv = 0.5 + c * (1.0 + dot(c, c) * 0.14);
+    vec3 col = vec3(0.0);
+    if (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0) col = texture2D(uMap, uv).rgb;
+    float scan = 0.8 + 0.2 * sin(uv.y * 480.0 * 3.14159);
+    float vig = smoothstep(0.78, 0.2, length(c));
+    float flick = 0.975 + 0.025 * sin(uTime * 57.0);
+    // Açılışta tüp ortadan dikey olarak açılır
+    float open = smoothstep(0.0, 0.5, uPower);
+    float band = step(abs(c.y), 0.5 * open + 0.004);
+    col *= scan * mix(0.5, 1.0, vig) * flick * band * (0.4 + 0.6 * uPower);
+    col += uTint * 0.05 * vig * band * uPower;
+    gl_FragColor = vec4(col, 1.0);
+    #include <colorspace_fragment>
+  }
+`
+
+function bulgedPlane(w, h) {
+  const g = new THREE.PlaneGeometry(w, h, 24, 18)
+  const p = g.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) / (w / 2)
+    const y = p.getY(i) / (h / 2)
+    p.setZ(i, 0.05 * (1 - x * x * 0.6) * (1 - y * y * 0.6))
+  }
+  g.computeVertexNormals()
+  return g
+}
+
+function CrtScreen({ lang }) {
+  const { canvas, ctx, texture } = useMemo(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 640
+    canvas.height = 480
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.colorSpace = THREE.SRGBColorSpace
+    return { canvas, ctx: canvas.getContext('2d'), texture }
+  }, [])
+  const geometry = useMemo(() => bulgedPlane(desk.screen.size[0], desk.screen.size[1]), [])
+  const material = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: crtVertex,
+        fragmentShader: crtFragment,
+        uniforms: {
+          uMap: { value: texture },
+          uTime: { value: 0 },
+          uPower: { value: 0 },
+          uTint: { value: new THREE.Color(palette.accent) },
+        },
+      }),
+    [texture]
+  )
+  useEffect(
+    () => () => {
+      texture.dispose()
+      geometry.dispose()
+      material.dispose()
+    },
+    [texture, geometry, material]
+  )
+
+  const state = useRef({ acc: 1, mode: null, since: 0, rain: null })
+  const font = useRef(null)
+  useEffect(() => {
+    const crt = fontFamily('--font-crt')
+    document.fonts
+      ?.load(`40px ${crt}`)
+      .catch(() => {})
+      .finally(() => (font.current = crt))
+  }, [])
+
+  useFrame(({ clock }, dt) => {
+    material.uniforms.uTime.value = clock.elapsedTime
+    material.uniforms.uPower.value = fx.intro
+    const s = state.current
+    const stop = layout.stops[scrollStore.target]
+    const mode = stop?.screen ?? 'boot'
+    if (mode !== s.mode) {
+      s.mode = mode
+      s.since = clock.elapsedTime
+      s.acc = 1
+    }
+    s.acc += dt
+    if (s.acc < 0.07 || !font.current) return
+    s.acc = 0
+    drawScreen(ctx, canvas, s, clock.elapsedTime, font.current, lang, scrollStore.reduced)
+    texture.needsUpdate = true
+  })
+
+  const [x, y, z] = desk.screen.center
+  return <mesh geometry={geometry} material={material} position={[x, y, z]} />
+}
+
+const AMBER = palette.accent
+const AMBER_DIM = 'rgba(232,168,81,0.45)'
+const AMBER_FAINT = 'rgba(232,168,81,0.10)'
+
+function drawScreen(ctx, canvas, s, time, crt, lang, reduced) {
+  const W = canvas.width
+  const H = canvas.height
+  const age = time - s.since
+  const blink = reduced || Math.floor(time * 2) % 2 === 0
+  ctx.fillStyle = palette.phosphorBg
+  ctx.fillRect(0, 0, W, H)
+  ctx.textBaseline = 'top'
+
+  // Arka planda soluk kod yağmuru
+  if (!s.rain) {
+    const r = rng(7)
+    s.rain = Array.from({ length: 22 }, () => ({ x: r() * W, y: r() * H, v: 30 + r() * 70 }))
+  }
+  ctx.font = `20px ${crt}`
+  ctx.fillStyle = AMBER_FAINT
+  s.rain.forEach(d => {
+    if (!reduced) d.y = (d.y + d.v * 0.07) % (H + 80)
+    for (let k = 0; k < 6; k++) ctx.fillText(GLYPHS[(Math.random() * GLYPHS.length) | 0], d.x, d.y - k * 20)
+  })
+
+  const line = (txt, x, y, size, color) => {
+    ctx.font = `${size}px ${crt}`
+    ctx.fillStyle = color
+    ctx.fillText(txt, x, y)
+    return ctx.measureText(txt).width
+  }
+
+  if (s.mode === 'hero') {
+    line('SERKAN-OS v2.0', 36, 30, 26, AMBER_DIM)
+    line(`© ${new Date().getFullYear()}`, W - 110, 30, 26, AMBER_DIM)
+    line('SERKAN', 36, 150, 96, AMBER)
+    const w = line('URSAVAŞ', 36, 236, 96, AMBER)
+    const role = `> ${t(content.hero.role, lang).toUpperCase()}`
+    const rw = line(role, 36, 360, 34, AMBER)
+    if (blink) ctx.fillRect(36 + rw + 8, 362, 18, 30)
+    void w
+  } else if (s.mode === 'boot') {
+    const lines = [
+      'SERKAN-OS BIOS v2.0',
+      'CPU ............... OK',
+      'MEMORY TEST ... 65536K OK',
+      lang === 'tr' ? 'YOLCULUK.SYS YÜKLENİYOR' : 'LOADING JOURNEY.SYS',
+    ]
+    const shown = reduced ? lines.length : Math.min(lines.length, Math.floor(age / 0.18) + 1)
+    lines.slice(0, shown).forEach((l, i) => line(l, 36, 40 + i * 44, 32, i === 0 ? AMBER_DIM : AMBER))
+    const p = reduced ? 1 : Math.min(1, Math.max(0, (age - 0.6) / 1.2))
+    ctx.strokeStyle = AMBER
+    ctx.lineWidth = 2
+    ctx.strokeRect(36, 250, W - 72, 28)
+    ctx.fillStyle = AMBER
+    ctx.fillRect(40, 254, (W - 80) * p, 20)
+    line(`> BOOT 2018${blink ? '_' : ''}`, 36, 320, 40, AMBER)
+  } else {
+    line(lang === 'tr' ? '> İLETİŞİM' : '> CONTACT', 36, 60, 56, AMBER)
+    line(lang === 'tr' ? 'YENİ PROJELERE AÇIK' : 'OPEN TO NEW PROJECTS', 36, 150, 32, AMBER_DIM)
+    line('GITHUB    /serkanursavas', 36, 230, 34, AMBER)
+    line('LINKEDIN  /in/serkanursavas', 36, 278, 34, AMBER)
+    const w = line('> _', 36, 370, 40, AMBER)
+    if (blink) ctx.fillRect(36 + w - 14, 374, 18, 32)
+  }
+}
+
+// ─── Monitör gövdesi ─────────────────────────────────────────────
+function Monitor({ lang }) {
+  const [mx, my, mz] = desk.monitor
+  const led = useRef()
+  useFrame(() => {
+    if (led.current) led.current.material.color.set(fx.intro > 0.05 ? palette.accent : '#3a2a12')
+  })
+  return (
+    <group>
+      <group position={[mx, my, mz]}>
+        <RoundedBox args={[1.9, 1.55, 0.28]} radius={0.06} smoothness={3}>
+          <meshStandardMaterial color={palette.plastic} roughness={0.78} />
+        </RoundedBox>
+        {/* Arka tüp gövdesi (kesik piramit) */}
+        <mesh position={[0, 0.02, -0.64]} rotation={[-Math.PI / 2, Math.PI / 4, 0]}>
+          <cylinderGeometry args={[0.6, 0.95, 1.0, 4, 1]} />
+          <meshStandardMaterial color={palette.plasticDark} roughness={0.85} flatShading />
+        </mesh>
+        {/* Ayak */}
+        <mesh position={[0, -0.82, -0.15]}>
+          <boxGeometry args={[0.8, 0.1, 0.7]} />
+          <meshStandardMaterial color={palette.plasticDark} roughness={0.85} />
+        </mesh>
+        {/* Ekran çukuru */}
+        <mesh position={[0, 0.04, 0.141]}>
+          <planeGeometry args={[1.6, 1.24]} />
+          <meshStandardMaterial color="#0b0f14" roughness={0.6} />
+        </mesh>
+        {/* Güç ışığı ve düğmeler */}
+        <mesh ref={led} position={[0.78, -0.68, 0.142]}>
+          <boxGeometry args={[0.05, 0.025, 0.01]} />
+          <meshBasicMaterial color={palette.accent} toneMapped={false} />
+        </mesh>
+        {[0.55, 0.64].map(x => (
+          <mesh key={x} position={[x, -0.68, 0.15]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.025, 0.025, 0.03, 12]} />
+            <meshStandardMaterial color={palette.plasticDark} roughness={0.6} />
+          </mesh>
+        ))}
+      </group>
+      <CrtScreen lang={lang} />
+    </group>
+  )
+}
+
+// ─── Klavye ──────────────────────────────────────────────────────
+function Keyboard() {
+  const keys = useRef()
+  const rows = [14, 14, 13, 12]
+  const count = rows.reduce((a, b) => a + b, 0)
+  useEffect(() => {
+    const m = new THREE.Matrix4()
+    let i = 0
+    rows.forEach((n, r) => {
+      for (let k = 0; k < n; k++) {
+        const x = (k - (n - 1) / 2) * 0.115 + r * 0.02
+        m.makeTranslation(x, 0.05, -0.2 + r * 0.115)
+        keys.current.setMatrixAt(i++, m)
+      }
+    })
+    keys.current.instanceMatrix.needsUpdate = true
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return (
+    <group position={desk.keyboard} rotation={[0.07, 0, 0]}>
+      <RoundedBox args={[1.75, 0.07, 0.62]} radius={0.02} smoothness={2}>
+        <meshStandardMaterial color={palette.plasticDark} roughness={0.85} />
+      </RoundedBox>
+      <instancedMesh ref={keys} args={[undefined, undefined, count]}>
+        <boxGeometry args={[0.095, 0.045, 0.095]} />
+        <meshStandardMaterial color={palette.plastic} roughness={0.7} />
+      </instancedMesh>
+      <mesh position={[0.02, 0.05, 0.26]}>
+        <boxGeometry args={[0.62, 0.045, 0.095]} />
+        <meshStandardMaterial color={palette.plastic} roughness={0.7} />
+      </mesh>
+    </group>
+  )
+}
+
+// ─── Kasa ────────────────────────────────────────────────────────
+function Tower() {
+  const hdd = useRef()
+  useFrame(({ clock }) => {
+    if (!hdd.current) return
+    const on = fx.intro > 0.2 && Math.sin(clock.elapsedTime * 9) * Math.sin(clock.elapsedTime * 2.3) > 0.2
+    hdd.current.visible = on
+  })
+  const [x, y, z] = desk.tower
+  const front = z + 0.66
+  return (
+    <group position={[x, y, z]}>
+      <RoundedBox args={[0.62, 1.15, 1.3]} radius={0.03} smoothness={2}>
+        <meshStandardMaterial color={palette.plastic} roughness={0.8} />
+      </RoundedBox>
+      {[0.36, 0.2].map(dy => (
+        <mesh key={dy} position={[0, dy, front - z]}>
+          <boxGeometry args={[0.5, 0.11, 0.012]} />
+          <meshStandardMaterial color={palette.plasticDark} roughness={0.8} />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.04, front - z]}>
+        <boxGeometry args={[0.3, 0.025, 0.012]} />
+        <meshStandardMaterial color="#14181e" roughness={0.6} />
+      </mesh>
+      <mesh ref={hdd} position={[0.2, -0.38, front - z + 0.002]}>
+        <boxGeometry args={[0.04, 0.02, 0.01]} />
+        <meshBasicMaterial color={palette.accent} toneMapped={false} />
+      </mesh>
+    </group>
+  )
+}
+
+// ─── Lamba ───────────────────────────────────────────────────────
+function Lamp() {
+  const spot = useRef()
+  const bulb = useRef()
+  const target = useMemo(() => new THREE.Object3D(), [])
+  const [x, y, z] = desk.lamp
+  const head = [x - 0.4, y + 1.25, z + 0.55]
+  useEffect(() => {
+    target.position.set(0.3, -0.75, 0.7)
+    if (spot.current) spot.current.target = target
+  }, [target])
+  useFrame(() => {
+    if (spot.current) spot.current.intensity = 9 * Math.min(1, fx.intro * 1.5)
+  })
+  return (
+    <group>
+      <primitive object={target} />
+      <mesh position={[x, y + 0.02, z]}>
+        <cylinderGeometry args={[0.17, 0.19, 0.04, 24]} />
+        <meshStandardMaterial color="#1d2531" roughness={0.5} metalness={0.4} />
+      </mesh>
+      <mesh position={[x - 0.05, y + 0.55, z + 0.05]} rotation={[0.18, 0, 0.2]}>
+        <cylinderGeometry args={[0.018, 0.018, 1.1, 8]} />
+        <meshStandardMaterial color="#1d2531" roughness={0.5} metalness={0.4} />
+      </mesh>
+      <mesh position={[x - 0.27, y + 1.13, z + 0.32]} rotation={[0.9, 0, 0.8]}>
+        <cylinderGeometry args={[0.016, 0.016, 0.62, 8]} />
+        <meshStandardMaterial color="#1d2531" roughness={0.5} metalness={0.4} />
+      </mesh>
+      <mesh position={head} rotation={[-0.5, 0, 0.55]}>
+        <cylinderGeometry args={[0.06, 0.22, 0.26, 24, 1, true]} />
+        <meshStandardMaterial color="#1d2531" roughness={0.5} metalness={0.4} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh ref={bulb} position={[head[0] + 0.03, head[1] - 0.08, head[2] + 0.03]}>
+        <sphereGeometry args={[0.055, 16, 16]} />
+        <meshBasicMaterial color="#ffd9a0" toneMapped={false} />
+      </mesh>
+      <spotLight
+        ref={spot}
+        position={[head[0], head[1] - 0.05, head[2]]}
+        angle={0.75}
+        penumbra={0.8}
+        distance={6}
+        decay={1.6}
+        color="#ffd49a"
+        intensity={0}
+      />
+    </group>
+  )
+}
+
+function Mug() {
+  const [x, y, z] = desk.mug
+  return (
+    <group position={[x, y + 0.02, z]}>
+      <mesh>
+        <cylinderGeometry args={[0.1, 0.09, 0.22, 24]} />
+        <meshStandardMaterial color="#3b4a5e" roughness={0.6} />
+      </mesh>
+      <mesh position={[0.11, 0.01, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <torusGeometry args={[0.055, 0.015, 8, 20]} />
+        <meshStandardMaterial color="#3b4a5e" roughness={0.6} />
+      </mesh>
+    </group>
+  )
+}
+
+export default function Desk({ lang }) {
+  const glow = useRef()
+  useFrame(() => {
+    if (glow.current) glow.current.intensity = 1.6 * fx.intro
+  })
+  return (
+    <group>
+      {/* Duvar ve masa */}
+      <mesh position={[0, 1.5, -1.7]}>
+        <planeGeometry args={[24, 10]} />
+        <meshStandardMaterial color={palette.wall} roughness={1} />
+      </mesh>
+      <mesh position={[0, -0.8, 0.25]}>
+        <boxGeometry args={[6.4, 0.1, 2.8]} />
+        <meshStandardMaterial color={palette.desk} roughness={0.9} />
+      </mesh>
+      <Monitor lang={lang} />
+      <Keyboard />
+      <Tower />
+      <Lamp />
+      <Mug />
+      {/* Ekranın masaya düşen kehribar ışığı */}
+      <pointLight ref={glow} position={[0, 0.1, 0.7]} color={palette.accent} intensity={0} distance={3.2} decay={2} />
+    </group>
+  )
+}

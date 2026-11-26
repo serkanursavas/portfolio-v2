@@ -1,115 +1,111 @@
 // Dünya yerleşimi ve kamera durakları — düz diziler, three.js import etmez.
 // Böylece DOM katmanı three'yi yüklemeden durak listesini kullanabilir.
+//
+// İki dünya var:
+//   desk   — masadaki eski bilgisayar (y ≈ 0)
+//   inside — bilgisayarın içi: anakart (y = INSIDE_Y)
+// Dünyalar arası geçişler bir parlamayla kesilir; kamera o aralıkta görünmez.
 
 import { content } from './content'
 
-const JOURNEY_START = -24
-const MILESTONE_GAP = 13
-const MAIN_X = 2.5
-const BRANCH_X = 7
-const PROJECT_GAP = 9
-const PROJECT_X = 4
+export const INSIDE_Y = -400
+const P = (x, y, z) => [x, INSIDE_Y + y, z]
 
-// --- Yolculuk düğümleri ---
-let side = 1
+// ─── Masa ────────────────────────────────────────────────────────
+export const desk = {
+  screen: { center: [0, 0.14, 0.145], size: [1.46, 1.1] },
+  monitor: [0, 0.1, 0],
+  keyboard: [0, -0.715, 1.0],
+  tower: [-1.95, -0.16, -0.25],
+  lamp: [1.75, -0.75, -0.35],
+  mug: [1.15, -0.62, 0.75],
+}
+
+// ─── Anakart: yolculuk çipleri ───────────────────────────────────
+const MILESTONE_GAP = 15
 const milestones = content.journey.map((m, i) => {
-  const z = JOURNEY_START - i * MILESTONE_GAP
-  if (m.track === 1) return { ...m, pos: [BRANCH_X, 0, z] }
-  side *= -1
-  return { ...m, pos: [side * MAIN_X, 0, z] }
+  const side = i % 2 === 0 ? -1 : 1
+  return { ...m, pos: P(side * 2.4, 0, -14 - i * MILESTONE_GAP) }
 })
-const journeyEnd = JOURNEY_START - (content.journey.length - 1) * MILESTONE_GAP
+const journeyEnd = -14 - (content.journey.length - 1) * MILESTONE_GAP
 
-// --- Projeler koridoru ---
-const PROJECTS_START = journeyEnd - 22
-const projects = content.projects.map((p, i) => ({
-  ...p,
-  pos: [i % 2 === 0 ? -PROJECT_X : PROJECT_X, 0, PROJECTS_START - i * PROJECT_GAP],
-}))
+// ─── Projeler: genişleme kartları ────────────────────────────────
+const PROJECTS_START = journeyEnd - 24
+const PROJECT_GAP = 9
+const projects = content.projects.map((p, i) => {
+  const side = i % 2 === 0 ? -1 : 1
+  return { ...p, side, pos: P(side * 3.2, 0, PROJECTS_START - i * PROJECT_GAP) }
+})
 const projectsEnd = PROJECTS_START - (content.projects.length - 1) * PROJECT_GAP
 
-// --- Yetenek kümeleri ---
-const SKILLS_Z = projectsEnd - 28
-const clusterSpread = 5
-const skillClusters = content.skills.map((group, i) => ({
+// ─── Yetenekler: RAM modülleri ───────────────────────────────────
+const SKILLS_Z = projectsEnd - 26
+const ramSticks = content.skills.map((group, i) => ({
   ...group,
-  center: [(i - (content.skills.length - 1) / 2) * clusterSpread, 0, SKILLS_Z],
+  pos: P((i - (content.skills.length - 1) / 2) * 3.4, 0, SKILLS_Z),
 }))
 
-// --- İletişim noktası ---
-const CONTACT_Z = SKILLS_Z - 30
-const contactPoint = [0, 0, CONTACT_Z]
+// Kod yağmuru ve anakart bu z aralığını kaplar
+const insideRange = { zStart: 12, zEnd: SKILLS_Z - 24 }
 
-// --- Sinyal hattı ---
-const mainMilestones = milestones.filter(m => m.track === 0)
-const signalPath = [
-  [0, 0, 6],
-  [0, 0, 0],
-  ...mainMilestones.map(m => m.pos),
-  [0, 0, PROJECTS_START + 8],
-  [0, 0, projectsEnd - 6],
-  [0, 0, SKILLS_Z],
-  contactPoint,
+// Ana veri yolu: koridorun ortasından düz gider; her durağa kısa bir kol uzanır.
+const bus = [P(0, 0.02, 10), P(0, 0.02, SKILLS_Z + 3)]
+const busTaps = [
+  ...milestones.map(m => [P(0, 0.02, m.pos[2]), P(m.pos[0] * 0.62, 0.02, m.pos[2])]),
+  ...projects.map(p => [P(0, 0.02, p.pos[2]), P(p.pos[0] * 0.55, 0.02, p.pos[2])]),
+  [P(-((content.skills.length - 1) / 2) * 3.4, 0.02, SKILLS_Z + 3), P(((content.skills.length - 1) / 2) * 3.4, 0.02, SKILLS_Z + 3)],
 ]
 
-// Paralel kollar: önceki ve sonraki ana düğüm arasından sapar.
-const branches = milestones
-  .map((m, i) => {
-    if (m.track !== 1) return null
-    const prev = [...milestones.slice(0, i)].reverse().find(x => x.track === 0)
-    const next = milestones.slice(i + 1).find(x => x.track === 0)
-    return [prev ? prev.pos : [0, 0, 0], m.pos, next ? next.pos : contactPoint]
-  })
-  .filter(Boolean)
-
-// --- Kamera durakları ---
-// panel: HTML panelinin ekrandaki yeri. Kamera hedefi buna göre kaydırılır,
-// böylece odak nesnesi panelin karşı tarafında kalır.
+// ─── Kamera durakları ────────────────────────────────────────────
+// panel: HTML panelinin ekrandaki yeri; kamera hedefi buna göre kaydırılır.
 const panelFor = x => (x > 0 ? 'left' : 'right')
 
 const stops = [
-  { id: 'hero', section: 'hero', kind: 'hero', panel: 'left', focus: [0, 0, 0], cam: [0, 0.6, 9] },
-  { id: 'journey', section: 'journey', kind: 'intro', panel: 'left', focus: [0, 0, -46], cam: [-11, 7, -4] },
+  { id: 'hero', section: 'hero', kind: 'hero', world: 'desk', panel: 'left', focus: [0, 0.02, 0], cam: [2.05, 0.55, 3.7], screen: 'hero' },
+  { id: 'journey', section: 'journey', kind: 'intro', world: 'desk', panel: 'left', focus: desk.screen.center, cam: [0, 0.14, 1.12], screen: 'boot' },
   ...milestones.map(m => ({
     id: m.id,
     section: 'journey',
     kind: 'milestone',
+    world: 'inside',
     panel: panelFor(m.pos[0]),
     focus: m.pos,
-    cam: [m.pos[0] * 0.3, 1.4, m.pos[2] + 7.5],
+    cam: [m.pos[0] * 0.25, m.pos[1] + 2.8, m.pos[2] + 6],
     data: m,
   })),
-  { id: 'projects', section: 'projects', kind: 'intro', panel: 'left', focus: [0, 0, PROJECTS_START - 22], cam: [0, 10, PROJECTS_START + 14] },
+  { id: 'projects', section: 'projects', kind: 'intro', world: 'inside', panel: 'left', focus: P(0, 0, PROJECTS_START - 20), cam: P(0, 7.5, PROJECTS_START + 13) },
   ...projects.map(p => ({
     id: p.id,
     section: 'projects',
     kind: 'project',
+    world: 'inside',
     panel: panelFor(p.pos[0]),
-    focus: p.pos,
-    cam: [p.pos[0] * 0.2, 3.4, p.pos[2] + 9],
+    focus: [p.pos[0], p.pos[1] + 0.9, p.pos[2]],
+    cam: [p.pos[0] * 0.3, p.pos[1] + 1.7, p.pos[2] + 5.6],
     data: p,
   })),
-  { id: 'skills', section: 'skills', kind: 'skills', panel: 'center', focus: [0, 0, SKILLS_Z], cam: [0, 4, SKILLS_Z + 19] },
-  { id: 'contact', section: 'contact', kind: 'contact', panel: 'center', focus: contactPoint, cam: [0, 1, CONTACT_Z + 10] },
+  { id: 'skills', section: 'skills', kind: 'skills', world: 'inside', panel: 'center', focus: P(0, 0.7, SKILLS_Z), cam: P(0, 2.6, SKILLS_Z + 11) },
+  { id: 'contact', section: 'contact', kind: 'contact', world: 'desk', panel: 'right', focus: [-0.1, 0.0, 0], cam: [-2.2, 0.75, 3.4], screen: 'contact' },
 ]
 
 // Motif, ilgili bölümün son durağından sonraki geçişte belirir.
 const lastStopOf = section => stops.reduce((last, s, i) => (s.section === section ? i : last), -1)
-const cameos = content.cameos.map(c => ({ ...c, afterStop: lastStopOf(c.after) }))
-
-// Nokta ızgarasının kapladığı hacim.
-const latticeBounds = { x: [-30, 30], y: [-12, 12], z: [CONTACT_Z - 20, 16], step: 3 }
+// Motosiklet anakart üzerinde, RAM modüllerinin arkasındaki hattan soldan sağa geçer.
+const cameos = content.cameos.map(c => ({
+  ...c,
+  afterStop: lastStopOf(c.after),
+  path: [P(-14, 0, SKILLS_Z - 8), P(14, 0, SKILLS_Z - 8)],
+}))
 
 export const layout = {
   stops,
   milestones,
   projects,
-  skillClusters,
-  contactPoint,
-  signalPath,
-  branches,
+  ramSticks,
+  bus,
+  busTaps,
   cameos,
-  latticeBounds,
+  insideRange,
 }
 
 // Her bölümün ilk durağı — navigasyon ve klavye kısayolları için.
