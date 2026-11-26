@@ -95,6 +95,16 @@ body:has(.exp-root) {
   background: #060708;
 }
 
+/* Her durak tam ekrana oturur; trackpad'de bile tek seferde tek durak */
+html:has(.exp-root) {
+  scroll-snap-type: y mandatory;
+}
+
+.exp-stop {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
 /* Admin layout container full height */
 .admin-layout {
   height: 100vh !important;

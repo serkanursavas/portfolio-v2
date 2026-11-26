@@ -1,14 +1,13 @@
 // DOM scroll'u ile 3D sahne arasındaki paylaşılan durum.
 // React state değil: her karede okunur, yeniden render tetiklemez.
 export const scrollStore = {
-  // Yumuşatılmış durak konumu (ör. 3.0 = 4. durakta duruyor, 3.5 = 4→5 yolunda).
-  stop: 0,
+  // Scroll'un oturduğu durak (tam sayı). DOM yazar.
+  target: 0,
+  // Kameranın ray üzerindeki anlık konumu (ör. 3.4 = 4→5 sıçramasında). Sahne yazar.
+  cam: 0,
 }
 
-// Her panel aralığının başında ve sonunda kamera bekler, ortada yol alır.
-export function easeStop(raw) {
-  const i = Math.floor(raw)
-  const f = raw - i
-  const t = Math.min(1, Math.max(0, (f - 0.15) / 0.7))
-  return i + t * t * (3 - 2 * t)
+// Işınlanma eğrisi: yavaş kalkış, ortada çok hızlı, yumuşak iniş.
+export function easeInOutQuint(t) {
+  return t < 0.5 ? 16 * t ** 5 : 1 - (-2 * t + 2) ** 5 / 2
 }

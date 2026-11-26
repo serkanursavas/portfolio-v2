@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { content, sections } from './content'
 import { layout, sectionStartIndex } from './layout'
-import { scrollStore, easeStop } from './scrollStore'
+import { scrollStore } from './scrollStore'
 import { useAnalytics } from '@/hooks/useAnalytics'
 
 // three.js yalnızca istemcide ve ayrı bir parça olarak yüklenir.
@@ -147,8 +147,9 @@ export default function Experience() {
     const onScroll = () => {
       const h = window.innerHeight
       const raw = Math.min(stops.length - 1, Math.max(0, window.scrollY / h))
-      scrollStore.stop = easeStop(raw)
+      // Scroll yarı yolu geçince hedef değişir; kamera kendi süresiyle ışınlanır.
       const idx = Math.round(raw)
+      scrollStore.target = idx
       if (idx !== activeRef.current) {
         activeRef.current = idx
         setActive(idx)
@@ -228,7 +229,7 @@ export default function Experience() {
 
       <main className="relative z-10">
         {stops.map(stop => (
-          <section key={stop.id} id={stop.id} className="relative h-screen">
+          <section key={stop.id} id={stop.id} className="exp-stop relative h-screen">
             <Panel stop={stop} />
           </section>
         ))}

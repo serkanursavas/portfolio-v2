@@ -8,7 +8,7 @@ import { Line, PerformanceMonitor } from '@react-three/drei'
 import * as THREE from 'three'
 import { layout } from './layout'
 import { palette } from './content'
-import { scrollStore } from './scrollStore'
+import { scrollStore, easeInOutQuint } from './scrollStore'
 
 const v3 = a => new THREE.Vector3(a[0], a[1], a[2])
 const damp = THREE.MathUtils.damp
@@ -164,8 +164,9 @@ function Cameo({ c }) {
   useFrame((_, dt) => {
     const m = ref.current
     if (!m) return
-    const start = c.afterStop + 0.25
-    const p = (scrollStore.stop - start) / 0.5
+    // Sıçramanın büyük kısmında görünür; ışınlanma hızlı olduğu için yalnızca bir an.
+    const start = c.afterStop + 0.05
+    const p = (scrollStore.cam - start) / 0.9
     const inWindow = p > 0 && p < 1
     const cur = damp(m.scale.x, inWindow ? 1 : 0, 12, dt)
     m.scale.setScalar(cur)
@@ -219,6 +220,7 @@ function CameraRig({ camCurve, reduced }) {
   const focusCurve = useMemo(() => new THREE.CatmullRomCurve3(stops.map(s => v3(s.focus)), false, 'centripetal'), [stops])
   const curLook = useRef(v3(stops[0].focus))
   const first = useRef(true)
+  const warp = useRef({ from: 0, to: 0, t: 1, dur: 1, jump: 0 })
 
   // Yalnızca geliştirmede: kamerayı konsoldan incelemek için
   useEffect(() => {
@@ -228,7 +230,33 @@ function CameraRig({ camCurve, reduced }) {
   }, [camera])
 
   useFrame((_, delta) => {
-    const s = reduced ? Math.round(scrollStore.stop) : scrollStore.stop
+    // Hedef durak değiştiyse yeni bir sıçrama başlat (o anki konumdan).
+    const w = warp.current
+    const target = scrollStore.target
+    if (first.current || reduced) {
+      w.from = w.to = scrollStore.cam = target
+      w.t = 1
+    } else if (target !== w.to) {
+      w.from = scrollStore.cam
+      w.to = target
+      w.t = 0
+      w.jump = Math.abs(w.to - w.from)
+      // Tek durak ~0.9 sn; uzak atlamalarda biraz uzar ama 1.8 sn'yi geçmez.
+      w.dur = Math.min(1.8, 0.9 + 0.22 * (w.jump - 1))
+    }
+    if (w.t < 1) {
+      w.t = Math.min(1, w.t + delta / w.dur)
+      scrollStore.cam = w.from + (w.to - w.from) * easeInOutQuint(w.t)
+    }
+
+    // Warp: hızlanırken görüş açısı kısa bir an açılır.
+    const fovTarget = 50 + (w.t < 1 && w.jump >= 0.5 ? 18 * Math.sin(Math.PI * w.t) : 0)
+    if (Math.abs(camera.fov - fovTarget) > 0.01) {
+      camera.fov = fovTarget
+      camera.updateProjectionMatrix()
+    }
+
+    const s = scrollStore.cam
     const u = THREE.MathUtils.clamp(s / (n - 1), 0, 1)
     camCurve.getPoint(u, tmp.pos)
     focusCurve.getPoint(u, tmp.look)
@@ -251,17 +279,13 @@ function CameraRig({ camCurve, reduced }) {
     const k = Math.min(dist * (portrait ? 0.22 : 0.28), 3.5)
     tmp.look.addScaledVector(tmp.right, -sx * k).addScaledVector(tmp.up, -sy * k)
 
+    // Konum doğrudan eğriden; bakış noktası hafif yumuşatılır ki dönüşler sertleşmesin.
+    camera.position.copy(tmp.pos)
     if (first.current || reduced) {
-      camera.position.copy(tmp.pos)
       curLook.current.copy(tmp.look)
       first.current = false
     } else {
-      const l = 3.5
-      camera.position.set(
-        damp(camera.position.x, tmp.pos.x, l, delta),
-        damp(camera.position.y, tmp.pos.y, l, delta),
-        damp(camera.position.z, tmp.pos.z, l, delta)
-      )
+      const l = 10
       curLook.current.set(
         damp(curLook.current.x, tmp.look.x, l, delta),
         damp(curLook.current.y, tmp.look.y, l, delta),
