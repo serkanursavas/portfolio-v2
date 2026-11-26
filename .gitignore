@@ -40,6 +40,11 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# go backend binary & runtime logs
+/backend/portfolio-backend
+/backend/logs/
+/logs/
+
 # v1 folder
 /v1/
 
