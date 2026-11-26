@@ -20,8 +20,6 @@ export const desk = {
   lamp: [1.75, -0.75, -0.35],
   mug: [1.15, -0.64, 0.75],
   mugRotation: 0.35 - Math.PI, // çıkartma giriş kamerasına baksın
-  bike: [-1.5, -0.75, 1.0],
-  bikeRotation: 0.75, // yan profil giriş kamerasına baksın
   chair: [-0.9, 0, 2.15],
   chairRotation: Math.PI - 0.25, // masanın önünde, hafif dışarı çekilmiş
 }

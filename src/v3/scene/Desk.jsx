@@ -11,7 +11,7 @@ import { content, palette, t } from '../content'
 import { scrollStore } from '../scrollStore'
 import { GLYPHS, fontFamily, fx, rng } from './shared'
 import Room from './Room'
-import ToyBike, { emblemTexture } from './ToyBike'
+import { mugTexture } from './mugEmblem'
 
 // ─── CRT ekranı ──────────────────────────────────────────────────
 const crtVertex = /* glsl */ `
@@ -353,7 +353,7 @@ function Lamp() {
   )
 }
 
-// Kupa: üzerinde yeşil sport-touring motor çıkartması
+// Beyaz kupa: üzerinde kırmızı-siyah Tracer 7 tarzı motor silueti
 function Mug() {
   const [x, y, z] = desk.mug
   const [tex, setTex] = useState(null)
@@ -363,7 +363,7 @@ function Mug() {
     let dead = false
     ;(document.fonts?.ready ?? Promise.resolve()).then(() => {
       if (dead) return
-      t = emblemTexture(family, palette.accent)
+      t = mugTexture(family)
       setTex(t)
     })
     return () => {
@@ -375,11 +375,11 @@ function Mug() {
     <group position={[x, y, z]} rotation={[0, desk.mugRotation, 0]}>
       <mesh>
         <cylinderGeometry args={[0.1, 0.09, 0.22, 32]} />
-        <meshStandardMaterial key={tex ? 'tex' : 'plain'} color={tex ? '#ffffff' : '#1b2330'} map={tex} roughness={0.55} />
+        <meshStandardMaterial key={tex ? 'tex' : 'plain'} color={tex ? '#ffffff' : '#f3f1ec'} map={tex} roughness={0.35} />
       </mesh>
       <mesh position={[0.11, 0.01, 0]} rotation={[0, 0, Math.PI / 2]}>
         <torusGeometry args={[0.055, 0.015, 8, 20]} />
-        <meshStandardMaterial color="#1b2330" roughness={0.55} />
+        <meshStandardMaterial color="#f3f1ec" roughness={0.35} />
       </mesh>
     </group>
   )
@@ -398,7 +398,6 @@ export default function Desk({ lang }) {
       <Tower />
       <Lamp />
       <Mug />
-      <ToyBike />
       {/* Ekranın masaya düşen yeşil ışığı */}
       <pointLight ref={glow} position={[0, 0.1, 0.7]} color={palette.accent} intensity={0} distance={3.2} decay={2} />
     </group>

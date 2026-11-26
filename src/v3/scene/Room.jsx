@@ -56,7 +56,7 @@ function Table() {
 
 function Chair() {
   const [x, , z] = desk.chair
-  const seatY = FLOOR_Y + 2.05
+  const seatY = FLOOR_Y + 1.6
   const fabric = { color: '#2a3442', roughness: 0.95 }
   const metal = { color: '#353e4a', roughness: 0.4, metalness: 0.6 }
   return (
