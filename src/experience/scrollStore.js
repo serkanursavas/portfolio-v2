@@ -5,6 +5,8 @@ export const scrollStore = {
   target: 0,
   // Kameranın ray üzerindeki anlık konumu (ör. 3.4 = 4→5 sıçramasında). Sahne yazar.
   cam: 0,
+  // prefers-reduced-motion — sahnedeki sürpriz hareketleri kapatır.
+  reduced: false,
 }
 
 // Işınlanma eğrisi: yavaş kalkış, ortada çok hızlı, yumuşak iniş.

@@ -24,8 +24,9 @@ const LayoutWrapper = ({ children }) => {
     return <div className="admin-layout h-screen overflow-hidden">{children}</div>
   }
 
-  // 3D deneyim kendi tam ekran düzenini kullanır
-  if (pathname === '/') {
+  // 3D deneyim ve CV sayfaları kendi düzenlerini kullanır
+  const path = pathname?.replace(/\/$/, '') || ''
+  if (path === '' || path === '/tr' || path === '/cv' || path === '/tr/cv') {
     return (
       <>
         <AnalyticsProvider />

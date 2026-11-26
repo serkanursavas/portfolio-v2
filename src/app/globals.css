@@ -71,7 +71,7 @@ body {
 }
 
 /* Portfolio scaling - sadece admin olmayan sayfalar için */
-body:not(:has(.admin-layout)):not(:has(.exp-root)) {
+body:not(:has(.admin-layout)):not(:has(.exp-root)):not(:has(.cv-root)) {
   transform: scale(0.8);
   transform-origin: top left;
   width: 125%; /* 100% / 0.8 = 125% to compensate for scaling */
@@ -96,13 +96,76 @@ body:has(.exp-root) {
 }
 
 /* Her durak tam ekrana oturur; trackpad'de bile tek seferde tek durak */
-html:has(.exp-root) {
+html:has(.exp-root.is-3d) {
   scroll-snap-type: y mandatory;
 }
 
 .exp-stop {
   scroll-snap-align: start;
   scroll-snap-stop: always;
+}
+
+html:has(.cv-root),
+body:has(.cv-root) {
+  transform: none;
+  width: 100%;
+  height: auto;
+  background: #f4f5f6;
+}
+
+@media print {
+  html:has(.cv-root),
+  body:has(.cv-root) {
+    background: #fff;
+  }
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+}
+
+/* Sinyal tipografi ve küçük yardımcılar */
+.exp-root,
+.cv-root {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+.exp-mono {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+.exp-link {
+  text-decoration: underline;
+  text-decoration-color: #3a414a;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.2s, color 0.2s;
+}
+
+.exp-link:hover,
+.exp-link:focus-visible {
+  text-decoration-color: var(--signal, #5cf2a0);
+  color: var(--signal, #5cf2a0);
+}
+
+.exp-root :focus-visible {
+  outline: 1px solid #5cf2a0;
+  outline-offset: 3px;
+}
+
+@keyframes exp-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.exp-blink {
+  animation: exp-blink 1s steps(1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exp-blink {
+    animation: none;
+  }
 }
 
 /* Admin layout container full height */

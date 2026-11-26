@@ -1,10 +1,9 @@
 'use client'
 
-// Greybox sahne: yalnızca basit şekiller. Malzeme, ışık ve shader Faz 3'te.
-
-import { useMemo, useRef, useState, useEffect } from 'react'
+import { forwardRef, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Line, PerformanceMonitor } from '@react-three/drei'
+import { Billboard, Line, PerformanceMonitor } from '@react-three/drei'
+import { Bloom, EffectComposer } from '@react-three/postprocessing'
 import * as THREE from 'three'
 import { layout } from './layout'
 import { palette } from './content'
@@ -12,197 +11,497 @@ import { scrollStore, easeInOutQuint } from './scrollStore'
 
 const v3 = a => new THREE.Vector3(a[0], a[1], a[2])
 const damp = THREE.MathUtils.damp
-
-// --- Nokta ızgarası ---
-function Lattice() {
-  const geometry = useMemo(() => {
-    const { x, y, z, step } = layout.latticeBounds
-    const pts = []
-    for (let i = x[0]; i <= x[1]; i += step)
-      for (let j = y[0]; j <= y[1]; j += step)
-        for (let k = z[0]; k <= z[1]; k += step) pts.push(i, j, k)
-    const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3))
-    return g
-  }, [])
-  useEffect(() => () => geometry.dispose(), [geometry])
-
-  return (
-    <points geometry={geometry}>
-      <pointsMaterial size={0.08} color={palette.grid} sizeAttenuation />
-    </points>
-  )
+const clamp01 = x => Math.min(1, Math.max(0, x))
+const stopIndexOf = id => layout.stops.findIndex(s => s.id === id)
+const C = {
+  ink: new THREE.Color(palette.ink),
+  signal: new THREE.Color(palette.signal),
+  muted: new THREE.Color(palette.muted),
 }
 
-// --- Sinyal hattı ve paralel kollar ---
+// Sahne genelinde paylaşılan efekt durumu (kamera yazar, nesneler okur).
+const fx = {
+  intro: 0, // 0→1 açılış
+  warp: 0, // ışınlanma şiddeti 0..1
+  rippleStart: -100,
+  rippleOrigin: new THREE.Vector3(),
+}
+
+// ─── Nokta ızgarası ───────────────────────────────────────────────
+const latticeVertex = /* glsl */ `
+  uniform float uTime;
+  uniform float uIntro;
+  uniform float uWarp;
+  uniform float uScale;
+  uniform float uRippleT;
+  uniform vec3 uRippleOrigin;
+  attribute float aRand;
+  varying float vAlpha;
+  varying float vHot;
+
+  void main() {
+    vec3 p = position;
+
+    // Varış dalgası: hedef düğümden dışa yayılan halka
+    float d = distance(p, uRippleOrigin);
+    float r = uRippleT * 30.0;
+    float ring = exp(-pow((d - r) * 0.55, 2.0)) * (1.0 - smoothstep(0.0, 1.0, uRippleT));
+    p.y += ring * 0.45;
+
+    // Izgarada akan ince sinyal bantları
+    float band = smoothstep(0.975, 1.0, sin(p.z * 0.09 + p.x * 0.02 - uTime * 0.9 + aRand * 0.5) * 0.5 + 0.5);
+
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    float dist = max(0.001, -mv.z);
+    float fade = 1.0 - smoothstep(16.0, 72.0, dist);
+    float nearFade = smoothstep(0.6, 2.5, dist);
+
+    vHot = clamp(ring + band * 0.7, 0.0, 1.0);
+    vAlpha = (0.22 + aRand * 0.22 + vHot + uWarp * 0.45) * fade * nearFade * uIntro;
+    gl_PointSize = (1.5 + vHot * 2.2) * (1.0 + uWarp * 0.9) * uScale / dist;
+    gl_Position = projectionMatrix * mv;
+  }
+`
+
+const latticeFragment = /* glsl */ `
+  uniform vec3 uColor;
+  uniform vec3 uHot;
+  varying float vAlpha;
+  varying float vHot;
+
+  void main() {
+    float d = length(gl_PointCoord - 0.5);
+    if (d > 0.5) discard;
+    float a = smoothstep(0.5, 0.12, d) * vAlpha;
+    gl_FragColor = vec4(mix(uColor, uHot, vHot), a);
+    #include <colorspace_fragment>
+  }
+`
+
+function Lattice() {
+  const { gl } = useThree()
+  const { geometry, material } = useMemo(() => {
+    const { x, y, z, step } = layout.latticeBounds
+    const pts = []
+    const rnd = []
+    for (let i = x[0]; i <= x[1]; i += step)
+      for (let j = y[0]; j <= y[1]; j += step)
+        for (let k = z[0]; k <= z[1]; k += step) {
+          pts.push(i, j, k)
+          rnd.push(Math.random())
+        }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3))
+    g.setAttribute('aRand', new THREE.Float32BufferAttribute(rnd, 1))
+    const m = new THREE.ShaderMaterial({
+      vertexShader: latticeVertex,
+      fragmentShader: latticeFragment,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: { value: 0 },
+        uIntro: { value: 0 },
+        uWarp: { value: 0 },
+        uScale: { value: 14 },
+        uRippleT: { value: 1 },
+        uRippleOrigin: { value: new THREE.Vector3() },
+        uColor: { value: new THREE.Color('#6B747F') },
+        uHot: { value: new THREE.Color(palette.signal) },
+      },
+    })
+    return { geometry: g, material: m }
+  }, [])
+  useEffect(
+    () => () => {
+      geometry.dispose()
+      material.dispose()
+    },
+    [geometry, material]
+  )
+
+  useFrame(({ clock }) => {
+    const u = material.uniforms
+    u.uTime.value = clock.elapsedTime
+    u.uIntro.value = fx.intro
+    u.uWarp.value = fx.warp
+    u.uScale.value = 14 * gl.getPixelRatio()
+    u.uRippleT.value = clamp01((clock.elapsedTime - fx.rippleStart) / 1.8)
+    u.uRippleOrigin.value.copy(fx.rippleOrigin)
+  })
+
+  return <points geometry={geometry} material={material} frustumCulled={false} />
+}
+
+// ─── Sinyal hattı ────────────────────────────────────────────────
 function Signal() {
-  const main = useMemo(
-    () => new THREE.CatmullRomCurve3(layout.signalPath.map(v3), false, 'centripetal').getPoints(600),
-    []
-  )
-  const branches = useMemo(
-    () => layout.branches.map(b => new THREE.CatmullRomCurve3(b.map(v3), false, 'centripetal').getPoints(120)),
-    []
-  )
-  const converge = useMemo(() => layout.skillClusters.map(c => [v3(c.center), v3(layout.contactPoint)]), [])
+  const flow = useRef()
+  const { main, branches, converge } = useMemo(() => {
+    const curve = pts => new THREE.CatmullRomCurve3(pts.map(v3), false, 'centripetal')
+    return {
+      main: curve(layout.signalPath).getPoints(800),
+      branches: layout.branches.map(b => curve(b).getPoints(160)),
+      converge: layout.skillClusters.map(c => [v3(c.center), v3(layout.contactPoint)]),
+    }
+  }, [])
+
+  useFrame((_, dt) => {
+    if (flow.current) flow.current.material.dashOffset -= dt * (1.2 + fx.warp * 10)
+  })
 
   return (
     <group>
-      <Line points={main} color={palette.signal} lineWidth={1.5} />
+      <Line points={main} color={palette.signal} lineWidth={1} transparent opacity={0.28} />
+      <Line ref={flow} points={main} color={palette.signal} lineWidth={2} dashed dashSize={0.5} gapSize={3.5} toneMapped={false} />
       {branches.map((pts, i) => (
-        <Line key={i} points={pts} color={palette.signal} lineWidth={1} transparent opacity={0.5} />
+        <Line key={i} points={pts} color={palette.signal} lineWidth={1} transparent opacity={0.35} dashed dashSize={0.25} gapSize={0.35} />
       ))}
       {converge.map((pts, i) => (
-        <Line key={`c${i}`} points={pts} color={palette.signal} lineWidth={1} transparent opacity={0.35} />
+        <Line key={`c${i}`} points={pts} color={palette.signal} lineWidth={1} transparent opacity={0.25} />
       ))}
     </group>
   )
 }
 
-// --- Yolculuk düğümleri ---
-function Milestones() {
-  return layout.milestones.map(m => <Milestone key={m.id} m={m} />)
-}
+// ─── Yolculuk düğümleri ──────────────────────────────────────────
+const SQUARE = [
+  [-0.5, -0.5, 0],
+  [0.5, -0.5, 0],
+  [0.5, 0.5, 0],
+  [-0.5, 0.5, 0],
+  [-0.5, -0.5, 0],
+]
+
+// Düğümün arkasındaki büyük yıl rakamı — dekoratif; asıl yıl panelde HTML olarak var.
+const YearPlate = forwardRef(function YearPlate({ year }, ref) {
+  const [texture, setTexture] = useState(null)
+  useEffect(() => {
+    let tex
+    let cancelled = false
+    const draw = async () => {
+      await document.fonts?.ready
+      if (cancelled) return
+      const root = document.querySelector('.exp-root')
+      const family = (root && getComputedStyle(root).getPropertyValue('--font-geist-mono').trim()) || 'monospace'
+      const c = document.createElement('canvas')
+      c.width = 1024
+      c.height = 384
+      const ctx = c.getContext('2d')
+      ctx.fillStyle = '#ffffff'
+      ctx.font = `500 300px ${family}`
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(year, c.width / 2, c.height / 2 + 10)
+      tex = new THREE.CanvasTexture(c)
+      tex.colorSpace = THREE.SRGBColorSpace
+      tex.anisotropy = 4
+      setTexture(tex)
+    }
+    draw()
+    return () => {
+      cancelled = true
+      tex?.dispose()
+    }
+  }, [year])
+
+  return (
+    <mesh ref={ref} position={[0, 1.1, -3]} visible={!!texture}>
+      <planeGeometry args={[6, 2.25]} />
+      <meshBasicMaterial map={texture} color={palette.ink} transparent opacity={0} depthWrite={false} />
+    </mesh>
+  )
+})
 
 function Milestone({ m }) {
-  const ref = useRef()
-  useFrame(({ clock }) => {
-    if (m.now && ref.current) ref.current.scale.setScalar(1 + Math.sin(clock.elapsedTime * 3) * 0.25)
+  const index = useMemo(() => stopIndexOf(m.id), [m.id])
+  const core = useRef()
+  const frame = useRef()
+  const pulse = useRef()
+  const label = useRef()
+  const k = useRef(0)
+  const year = useMemo(() => {
+    const raw = typeof m.years === 'string' ? m.years : m.years.en
+    return raw.match(/\d{4}/)?.[0] ?? ''
+  }, [m.years])
+
+  useFrame(({ clock, camera, size }, dt) => {
+    k.current = damp(k.current, scrollStore.target === index ? 1 : 0, 6, dt)
+    const a = k.current
+    const beat = m.now ? Math.sin(clock.elapsedTime * 3) * 0.12 : 0
+    core.current.scale.setScalar(1 + a * 0.35 + beat)
+    frame.current.rotation.z += dt * (0.25 + a * 1.2)
+    frame.current.scale.setScalar(1 + a * 0.25)
+    if (pulse.current) {
+      const f = (clock.elapsedTime % 1.8) / 1.8
+      pulse.current.scale.setScalar(1 + f * 3)
+      pulse.current.material.opacity = (1 - f) * 0.4
+    }
+    if (label.current) {
+      const dist = camera.position.distanceTo(core.current.getWorldPosition(tmpV))
+      // Dikey ekranda düğüm yukarı kayar; rakam üst çubuğa binmesin diye gizlenir.
+      const portrait = size.width / size.height < 0.8
+      label.current.material.opacity = portrait ? 0 : (0.05 + a * 0.11) * clamp01(1 - (dist - 8) / 24)
+    }
   })
+
+  const color = m.now ? palette.signal : palette.ink
   return (
     <group position={m.pos}>
-      <mesh ref={ref}>
-        <sphereGeometry args={[0.3, 16, 16]} />
-        <meshBasicMaterial color={m.now ? palette.signal : palette.ink} />
+      <mesh ref={core}>
+        <sphereGeometry args={[0.2, 20, 20]} />
+        <meshBasicMaterial color={color} toneMapped={false} />
       </mesh>
-      {/* Yıl levhası yer tutucusu — Faz 3'te zemindeki büyük rakamlar */}
-      <mesh position={[0, -1.6, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[3, 1]} />
-        <meshBasicMaterial color={palette.grid} transparent opacity={0.35} />
+      <group ref={frame}>
+        {m.kind === 'education' ? (
+          <mesh>
+            <torusGeometry args={[0.6, 0.012, 8, 64]} />
+            <meshBasicMaterial color={color} transparent opacity={0.8} />
+          </mesh>
+        ) : (
+          <Line points={SQUARE.map(p => p.map(c => c * 1.1))} color={color} lineWidth={1.2} transparent opacity={0.8} />
+        )}
+      </group>
+      {m.now && (
+        <mesh ref={pulse}>
+          <ringGeometry args={[0.55, 0.6, 64]} />
+          <meshBasicMaterial color={palette.signal} transparent opacity={0.6} toneMapped={false} side={THREE.DoubleSide} />
+        </mesh>
+      )}
+      {year && <YearPlate ref={label} year={year} />}
+    </group>
+  )
+}
+const tmpV = new THREE.Vector3()
+
+// ─── Proje modülleri ─────────────────────────────────────────────
+function ProjectModule({ p }) {
+  const index = useMemo(() => stopIndexOf(p.id), [p.id])
+  const group = useRef()
+  const edges = useRef()
+  const inner = useRef()
+  const k = useRef(0)
+  const edgeGeo = useMemo(() => new THREE.EdgesGeometry(new THREE.BoxGeometry(2.4, 2.4, 2.4)), [])
+  useEffect(() => () => edgeGeo.dispose(), [edgeGeo])
+
+  useFrame((_, dt) => {
+    k.current = damp(k.current, scrollStore.target === index ? 1 : 0, 5, dt)
+    const a = k.current
+    group.current.rotation.y += dt * (0.15 + a * 0.6)
+    group.current.rotation.x = Math.sin(group.current.rotation.y * 0.5) * 0.15
+    edges.current.material.color.lerpColors(C.muted, C.ink, 0.4 + a * 0.6)
+    inner.current.rotation.x -= dt * (0.4 + a * 1.5)
+    inner.current.scale.setScalar(0.6 + a * 0.6)
+  })
+
+  return (
+    <group ref={group} position={p.pos}>
+      <lineSegments ref={edges} geometry={edgeGeo}>
+        <lineBasicMaterial color={palette.muted} />
+      </lineSegments>
+      <mesh ref={inner}>
+        <octahedronGeometry args={[0.55, 0]} />
+        <meshBasicMaterial color={palette.signal} wireframe toneMapped={false} />
       </mesh>
     </group>
   )
 }
 
-// --- Proje modülleri ---
-function Projects() {
-  return layout.projects.map(p => <ProjectCube key={p.id} p={p} />)
-}
-
-function ProjectCube({ p }) {
-  const ref = useRef()
-  useFrame((_, dt) => {
-    if (ref.current) ref.current.rotation.y += dt * 0.2
-  })
-  return (
-    <mesh ref={ref} position={p.pos}>
-      <boxGeometry args={[2.4, 2.4, 2.4]} />
-      <meshBasicMaterial color={palette.ink} wireframe />
-    </mesh>
-  )
-}
-
-// --- Yetenek kümeleri (instanced) ---
-function SkillClusters() {
-  const ref = useRef()
+// ─── Yetenek kümeleri ────────────────────────────────────────────
+function SkillCluster({ cluster, index }) {
+  const skillsStop = useMemo(() => stopIndexOf('skills'), [])
+  const group = useRef()
+  const nodes = useRef()
+  const k = useRef(0)
   const positions = useMemo(() => {
-    const out = []
-    layout.skillClusters.forEach(c => {
-      const n = c.items.length
-      c.items.forEach((_, i) => {
-        // Fibonacci küresi
-        const y = 1 - (i / Math.max(1, n - 1)) * 2
-        const r = Math.sqrt(1 - y * y)
-        const phi = i * Math.PI * (3 - Math.sqrt(5))
-        out.push([c.center[0] + Math.cos(phi) * r * 1.6, c.center[1] + y * 1.6, c.center[2] + Math.sin(phi) * r * 1.6])
-      })
+    const n = cluster.items.length
+    return cluster.items.map((_, i) => {
+      const y = 1 - (i / Math.max(1, n - 1)) * 2
+      const r = Math.sqrt(1 - y * y)
+      const phi = i * Math.PI * (3 - Math.sqrt(5)) + index
+      return new THREE.Vector3(Math.cos(phi) * r * 1.6, y * 1.6, Math.sin(phi) * r * 1.6)
     })
-    return out
-  }, [])
+  }, [cluster.items, index])
+  const spokes = useMemo(() => {
+    const g = new THREE.BufferGeometry()
+    const arr = []
+    positions.forEach(p => arr.push(0, 0, 0, p.x, p.y, p.z))
+    g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3))
+    return g
+  }, [positions])
+  useEffect(() => () => spokes.dispose(), [spokes])
 
   useEffect(() => {
     const m = new THREE.Matrix4()
-    positions.forEach((p, i) => ref.current.setMatrixAt(i, m.makeTranslation(p[0], p[1], p[2])))
-    ref.current.instanceMatrix.needsUpdate = true
+    positions.forEach((p, i) => nodes.current.setMatrixAt(i, m.makeTranslation(p.x, p.y, p.z)))
+    nodes.current.instanceMatrix.needsUpdate = true
   }, [positions])
 
-  return (
-    <instancedMesh ref={ref} args={[undefined, undefined, positions.length]}>
-      <sphereGeometry args={[0.18, 12, 12]} />
-      <meshBasicMaterial color={palette.ink} />
-    </instancedMesh>
-  )
-}
-
-// --- Başlangıç ve iletişim noktaları ---
-function Anchors() {
-  return (
-    <>
-      <mesh position={[0, 0, 0]}>
-        <sphereGeometry args={[0.45, 24, 24]} />
-        <meshBasicMaterial color={palette.signal} />
-      </mesh>
-      <mesh position={layout.contactPoint}>
-        <sphereGeometry args={[0.6, 24, 24]} />
-        <meshBasicMaterial color={palette.signal} />
-      </mesh>
-    </>
-  )
-}
-
-// --- "Kara kedi" anları ---
-// Kameraya göre konumlanır: geçiş sırasında bir köşeden içeri girip yanından süzülerek çıkar.
-function Cameos() {
-  return layout.cameos.map(c => <Cameo key={c.id} c={c} />)
-}
-
-const cameoTmp = { fwd: new THREE.Vector3(), right: new THREE.Vector3(), up: new THREE.Vector3() }
-
-function Cameo({ c }) {
-  const ref = useRef()
-  const { camera } = useThree()
   useFrame((_, dt) => {
-    const m = ref.current
-    if (!m) return
-    // Sıçramanın büyük kısmında görünür; ışınlanma hızlı olduğu için yalnızca bir an.
-    const start = c.afterStop + 0.05
-    const p = (scrollStore.cam - start) / 0.9
-    const inWindow = p > 0 && p < 1
-    const cur = damp(m.scale.x, inWindow ? 1 : 0, 12, dt)
-    m.scale.setScalar(cur)
-    m.visible = cur > 0.01
-    if (!m.visible) return
+    k.current = damp(k.current, scrollStore.target === skillsStop ? 1 : 0, 4, dt)
+    group.current.rotation.y += dt * (0.12 + k.current * 0.35) * (index % 2 ? -1 : 1)
+  })
 
-    // Uzaktan (d=8) kameranın yanına (d=0.8) doğru geçer; yanal ofset sabit,
-    // bu yüzden yaklaştıkça köşeden kadraj dışına kayar.
-    const t = THREE.MathUtils.clamp(p, 0, 1)
-    const d = THREE.MathUtils.lerp(8, 0.8, t)
-    const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 8
-    const halfW = halfH * camera.aspect
-    camera.getWorldDirection(cameoTmp.fwd)
-    cameoTmp.right.crossVectors(cameoTmp.fwd, camera.up).normalize()
-    cameoTmp.up.crossVectors(cameoTmp.right, cameoTmp.fwd).normalize()
-    m.position
-      .copy(camera.position)
-      .addScaledVector(cameoTmp.fwd, d)
-      .addScaledVector(cameoTmp.right, c.corner[0] * halfW * 0.7)
-      .addScaledVector(cameoTmp.up, c.corner[1] * halfH * 0.6)
-    m.rotation.y += dt * 2
+  return (
+    <group ref={group} position={cluster.center}>
+      <instancedMesh ref={nodes} args={[undefined, undefined, positions.length]}>
+        <sphereGeometry args={[0.13, 12, 12]} />
+        <meshBasicMaterial color={palette.ink} />
+      </instancedMesh>
+      <lineSegments geometry={spokes}>
+        <lineBasicMaterial color={palette.signal} transparent opacity={0.25} />
+      </lineSegments>
+      <mesh>
+        <sphereGeometry args={[0.1, 12, 12]} />
+        <meshBasicMaterial color={palette.signal} toneMapped={false} />
+      </mesh>
+    </group>
+  )
+}
+
+// ─── Başlangıç ve iletişim fenerleri ─────────────────────────────
+function Beacon({ position, size = 1 }) {
+  const rings = useRef([])
+  useFrame(({ clock }) => {
+    rings.current.forEach((r, i) => {
+      if (!r) return
+      const f = ((clock.elapsedTime + i * 0.9) % 2.7) / 2.7
+      r.scale.setScalar(1 + f * 2.2)
+      r.material.opacity = (1 - f) * 0.35
+    })
   })
   return (
-    <mesh ref={ref} scale={0}>
-      {/* Yer tutucu: Faz 3'te kişisel motif (siluet, nesne) gelecek */}
-      <boxGeometry args={[0.6, 0.6, 0.6]} />
-      <meshBasicMaterial color={palette.live} fog={false} />
-    </mesh>
+    <group position={position} scale={size}>
+      <mesh>
+        <sphereGeometry args={[0.32, 32, 32]} />
+        <meshBasicMaterial color={palette.signal} toneMapped={false} />
+      </mesh>
+      <Billboard>
+        {[0, 1, 2].map(i => (
+          <mesh key={i} ref={el => (rings.current[i] = el)}>
+            <ringGeometry args={[0.4, 0.43, 64]} />
+            <meshBasicMaterial color={palette.signal} transparent opacity={0.5} toneMapped={false} />
+          </mesh>
+        ))}
+      </Billboard>
+    </group>
   )
 }
 
-// --- Kamera rayı ---
+// ─── Kara kedi: motosiklet ───────────────────────────────────────
+// Yan profil, XY düzleminde; ileri yön +x. Tamamen çizgilerden.
+const BIKE_FRAME = [
+  // salıncak, şase, depo, sele
+  [-0.55, 0.32], [0.0, 0.42],
+  [0.0, 0.42], [-0.2, 0.68],
+  [-0.2, 0.68], [0.3, 0.8],
+  [0.3, 0.8], [0.45, 0.82],
+  [0.45, 0.82], [0.6, 0.32],
+  [0.0, 0.42], [0.3, 0.8],
+  [-0.5, 0.72], [-0.05, 0.74],
+  [-0.05, 0.74], [0.32, 0.86],
+  // motor bloğu
+  [-0.12, 0.28], [0.24, 0.28],
+  [0.24, 0.28], [0.24, 0.55],
+  [0.24, 0.55], [-0.12, 0.55],
+  [-0.12, 0.55], [-0.12, 0.28],
+  // gidon ve ön cam
+  [0.45, 0.82], [0.38, 1.02],
+  [0.38, 1.02], [0.28, 1.04],
+  [0.48, 0.9], [0.58, 1.12],
+  // arka çanta
+  [-0.72, 0.72], [-0.44, 0.72],
+  [-0.44, 0.72], [-0.44, 0.92],
+  [-0.44, 0.92], [-0.72, 0.92],
+  [-0.72, 0.92], [-0.72, 0.72],
+].map(([x, y]) => [x, y, 0])
+
+const WHEEL = Array.from({ length: 41 }, (_, i) => {
+  const a = (i / 40) * Math.PI * 2
+  return [Math.cos(a) * 0.32, Math.sin(a) * 0.32, 0]
+})
+const SPOKES = [0, 1, 2].flatMap(i => {
+  const a = (i / 3) * Math.PI
+  return [
+    [Math.cos(a) * 0.3, Math.sin(a) * 0.3, 0],
+    [-Math.cos(a) * 0.3, -Math.sin(a) * 0.3, 0],
+  ]
+})
+
+function Wheel({ position, spin }) {
+  return (
+    <group position={position} ref={spin}>
+      <Line points={WHEEL} color={palette.muted} lineWidth={1.2} />
+      <Line points={SPOKES} segments color={palette.muted} lineWidth={1} />
+    </group>
+  )
+}
+
+const camTmp = { fwd: new THREE.Vector3(), right: new THREE.Vector3(), up: new THREE.Vector3() }
+
+function MotorcycleCameo({ c }) {
+  const ref = useRef()
+  const rear = useRef()
+  const front = useRef()
+  const state = useRef({ prev: null, t0: -100, dir: 1 })
+  const { camera } = useThree()
+  const DURATION = 1.4
+
+  useFrame(({ clock }, dt) => {
+    const g = ref.current
+    const s = state.current
+    const cam = scrollStore.cam
+    const edge = c.afterStop + 0.5
+    if (s.prev !== null && !scrollStore.reduced) {
+      if (s.prev < edge && cam >= edge) {
+        s.t0 = clock.elapsedTime
+        s.dir = 1
+      } else if (s.prev > edge && cam <= edge) {
+        s.t0 = clock.elapsedTime
+        s.dir = -1
+      }
+    }
+    s.prev = cam
+
+    const p = (clock.elapsedTime - s.t0) / DURATION
+    g.visible = p >= 0 && p <= 1
+    if (!g.visible) return
+
+    const depth = 6
+    const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * depth
+    const halfW = halfH * camera.aspect
+    camera.getWorldDirection(camTmp.fwd)
+    camTmp.right.crossVectors(camTmp.fwd, camera.up).normalize()
+    camTmp.up.crossVectors(camTmp.right, camTmp.fwd).normalize()
+    const x = THREE.MathUtils.lerp(-1.25, 1.25, p) * halfW * s.dir
+    g.position
+      .copy(camera.position)
+      .addScaledVector(camTmp.fwd, depth)
+      .addScaledVector(camTmp.right, x)
+      .addScaledVector(camTmp.up, -halfH * 0.86)
+    g.quaternion.copy(camera.quaternion)
+    g.scale.set(1.05 * s.dir, 1.05, 1.05)
+    rear.current.rotation.z -= dt * 14
+    front.current.rotation.z -= dt * 14
+  })
+
+  return (
+    <group ref={ref} visible={false}>
+      <Line points={BIKE_FRAME} segments color={palette.muted} lineWidth={1.2} />
+      <Wheel position={[-0.55, 0.32, 0]} spin={rear} />
+      <Wheel position={[0.6, 0.32, 0]} spin={front} />
+      <mesh position={[0.52, 0.88, 0]}>
+        <sphereGeometry args={[0.05, 12, 12]} />
+        <meshBasicMaterial color={palette.signal} toneMapped={false} />
+      </mesh>
+    </group>
+  )
+}
+
+// ─── Kamera rayı ─────────────────────────────────────────────────
 // Panel yerine göre odak noktasını kaydırır: panel soldaysa nesne sağda kalır.
 const PANEL_OFFSET = { left: [1, 0], right: [-1, 0], center: [0, 1] }
 
-function CameraRig({ camCurve, reduced }) {
+function CameraRig({ reduced, onReady }) {
   const { camera, size } = useThree()
   const stops = layout.stops
   const n = stops.length
@@ -217,23 +516,33 @@ function CameraRig({ camCurve, reduced }) {
     }),
     []
   )
+  const camCurve = useMemo(() => new THREE.CatmullRomCurve3(stops.map(s => v3(s.cam)), false, 'centripetal'), [stops])
   const focusCurve = useMemo(() => new THREE.CatmullRomCurve3(stops.map(s => v3(s.focus)), false, 'centripetal'), [stops])
   const curLook = useRef(v3(stops[0].focus))
-  const first = useRef(true)
+  const frames = useRef(0)
   const warp = useRef({ from: 0, to: 0, t: 1, dur: 1, jump: 0 })
 
   // Yalnızca geliştirmede: kamerayı konsoldan incelemek için
   useEffect(() => {
     if (process.env.NODE_ENV === 'production') return
-    window.__exp = { camera, look: curLook.current }
+    window.__exp = { camera, look: curLook.current, fx }
     return () => delete window.__exp
   }, [camera])
 
-  useFrame((_, delta) => {
-    // Hedef durak değiştiyse yeni bir sıçrama başlat (o anki konumdan).
+  useFrame(({ clock }, delta) => {
+    const first = frames.current === 0
+    frames.current++
+    if (frames.current === 3) onReady?.()
+    scrollStore.reduced = reduced
+
+    // Açılış: ızgara karanlıktan belirir, kamera geri çekilir.
+    fx.intro = reduced ? 1 : Math.min(1, fx.intro + delta / 2.4)
+    const introEase = 1 - Math.pow(1 - fx.intro, 3)
+
+    // Hedef durak değiştiyse yeni bir ışınlanma başlat (o anki konumdan).
     const w = warp.current
     const target = scrollStore.target
-    if (first.current || reduced) {
+    if (first || reduced) {
       w.from = w.to = scrollStore.cam = target
       w.t = 1
     } else if (target !== w.to) {
@@ -241,16 +550,20 @@ function CameraRig({ camCurve, reduced }) {
       w.to = target
       w.t = 0
       w.jump = Math.abs(w.to - w.from)
-      // Tek durak ~0.9 sn; uzak atlamalarda biraz uzar ama 1.8 sn'yi geçmez.
       w.dur = Math.min(1.8, 0.9 + 0.22 * (w.jump - 1))
     }
     if (w.t < 1) {
       w.t = Math.min(1, w.t + delta / w.dur)
       scrollStore.cam = w.from + (w.to - w.from) * easeInOutQuint(w.t)
+      if (w.t === 1) {
+        // Varış: hedef düğümden ızgaraya dalga yayılır.
+        fx.rippleStart = clock.elapsedTime
+        fx.rippleOrigin.fromArray(stops[w.to].focus)
+      }
     }
+    fx.warp = w.t < 1 && w.jump >= 0.5 ? Math.sin(Math.PI * w.t) : 0
 
-    // Warp: hızlanırken görüş açısı kısa bir an açılır.
-    const fovTarget = 50 + (w.t < 1 && w.jump >= 0.5 ? 18 * Math.sin(Math.PI * w.t) : 0)
+    const fovTarget = 50 + fx.warp * 18
     if (Math.abs(camera.fov - fovTarget) > 0.01) {
       camera.fov = fovTarget
       camera.updateProjectionMatrix()
@@ -279,11 +592,12 @@ function CameraRig({ camCurve, reduced }) {
     const k = Math.min(dist * (portrait ? 0.22 : 0.28), 3.5)
     tmp.look.addScaledVector(tmp.right, -sx * k).addScaledVector(tmp.up, -sy * k)
 
-    // Konum doğrudan eğriden; bakış noktası hafif yumuşatılır ki dönüşler sertleşmesin.
+    // Açılışta kamera odağa yakından başlar ve geri çekilir.
+    if (introEase < 1) tmp.pos.lerpVectors(tmp.look, tmp.pos, 0.3 + 0.7 * introEase)
+
     camera.position.copy(tmp.pos)
-    if (first.current || reduced) {
+    if (first || reduced) {
       curLook.current.copy(tmp.look)
-      first.current = false
     } else {
       const l = 10
       curLook.current.set(
@@ -297,30 +611,41 @@ function CameraRig({ camCurve, reduced }) {
   return null
 }
 
-export default function Scene({ reduced }) {
+export default function Scene({ reduced, onReady }) {
   const [dpr, setDpr] = useState([1, 2])
-  const camCurve = useMemo(
-    () => new THREE.CatmullRomCurve3(layout.stops.map(s => v3(s.cam)), false, 'centripetal'),
-    []
-  )
+  const [degraded, setDegraded] = useState(false)
 
   return (
     <Canvas
       dpr={dpr}
       camera={{ fov: 50, near: 0.1, far: 140, position: layout.stops[0].cam }}
-      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      gl={{ antialias: false, powerPreference: 'high-performance' }}
     >
-      <PerformanceMonitor onDecline={() => setDpr(1)} />
+      <PerformanceMonitor flipflops={3} onDecline={() => setDpr(1)} onFallback={() => setDegraded(true)} />
       <color attach="background" args={[palette.void]} />
-      <fog attach="fog" args={[palette.void, 10, 70]} />
-      <CameraRig camCurve={camCurve} reduced={reduced} />
+      <fog attach="fog" args={[palette.void, 12, 72]} />
+      <CameraRig reduced={reduced} onReady={onReady} />
       <Lattice />
       <Signal />
-      <Anchors />
-      <Milestones />
-      <Projects />
-      <SkillClusters />
-      <Cameos />
+      <Beacon position={[0, 0, 0]} size={0.7} />
+      <Beacon position={layout.contactPoint} size={1.3} />
+      {layout.milestones.map(m => (
+        <Milestone key={m.id} m={m} />
+      ))}
+      {layout.projects.map(p => (
+        <ProjectModule key={p.id} p={p} />
+      ))}
+      {layout.skillClusters.map((c, i) => (
+        <SkillCluster key={i} cluster={c} index={i} />
+      ))}
+      {layout.cameos.map(c => (
+        <MotorcycleCameo key={c.id} c={c} />
+      ))}
+      {!degraded && (
+        <EffectComposer multisampling={4} enableNormalPass={false}>
+          <Bloom mipmapBlur intensity={0.6} luminanceThreshold={0.35} luminanceSmoothing={0.25} />
+        </EffectComposer>
+      )}
     </Canvas>
   )
 }

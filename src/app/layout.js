@@ -4,7 +4,7 @@ import LayoutWrapper from '@/components/LayoutWrapper'
 
 export const metadata = {
   title: 'Serkan Ursavaş',
-  description: 'Frontend developer and web designer crafting responsive websites where technologies meet creativity'
+  description: 'Full-stack developer in Adana, Turkey.'
 }
 
 export default function RootLayout({ children }) {

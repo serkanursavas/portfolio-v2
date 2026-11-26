@@ -1,6 +1,9 @@
 import Experience from '@/experience/Experience'
+import { pageMetadata } from '@/experience/metadata'
 
-// Sinyal deneyimi. Eski ana sayfa (HomeClient) 2D yedek sürüm için korunuyor.
+// Sinyal deneyimi (EN). Eski ana sayfa bileşeni (HomeClient) repoda duruyor.
+export const metadata = pageMetadata('en')
+
 export default function Home() {
-  return <Experience />
+  return <Experience lang="en" />
 }
