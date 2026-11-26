@@ -12,7 +12,6 @@ import { LOGO, MOTO } from './ascii'
 const stops = layout.stops
 const shellIdx = stops.map((s, i) => (s.shell ? i : -1)).filter(i => i >= 0)
 const firstShell = shellIdx[0]
-const lastShell = shellIdx[shellIdx.length - 1]
 const cameoStop = layout.cameos[0]?.stop ?? -1
 const indexOf = id => stops.findIndex(s => s.id === id)
 
@@ -33,7 +32,7 @@ function Prompt({ cwd }) {
     <>
       <span className="text-[var(--accent)]">serkan@ursavas</span>
       <span className="text-[var(--muted)]">:</span>
-      <span className="text-[var(--ink)]">{cwd}</span>
+      <span className="text-[var(--accent2)]">{cwd}</span>
       <span className="text-[var(--muted)]">$ </span>
     </>
   )
@@ -57,7 +56,7 @@ function Ls({ items }) {
   return (
     <ul className="flex flex-wrap gap-x-6 gap-y-0.5">
       {items.map(item => (
-        <li key={item} className={item.endsWith('/') ? 'text-[var(--accent)]' : 'text-[var(--ink)]'}>
+        <li key={item} className={item.endsWith('/') ? 'text-[var(--accent2)]' : 'text-[var(--ink)]'}>
           {item}
         </li>
       ))}
@@ -71,8 +70,8 @@ function Cat({ m, lang }) {
       <p className="text-[var(--muted)]">
         # {t(m.years, lang)} · {t(ui.kind[m.kind], lang)}
       </p>
-      <h3 className="text-[28px] leading-tight text-[var(--accent)] sm:text-[32px]">{t(m.title, lang)}</h3>
-      {m.org && <p className="text-[var(--ink)]">{t(m.org, lang)}</p>}
+      <h3 className="text-[30px] leading-tight text-[var(--accent)] sm:text-[36px]">{t(m.title, lang)}</h3>
+      {m.org && <p className="text-[var(--accent2)]">{t(m.org, lang)}</p>}
       {m.note && <p className="mt-1 max-w-[62ch] text-[var(--soft)]">{t(m.note, lang)}</p>}
       {m.now && (
         <p className="mt-1 text-[var(--accent)]">
@@ -86,7 +85,7 @@ function Cat({ m, lang }) {
 function Neofetch({ lang }) {
   const n = ui.shell.neofetch
   const rows = [
-    [t(n.os, lang), 'SerkanOS 2.0 (amber)'],
+    [t(n.os, lang), 'SerkanOS 3.0'],
     [t(n.role, lang), t(content.hero.role, lang)],
     [t(n.shell, lang), 'zsh'],
     ...content.skills.map(g => [t(g.category, lang), g.items.join(', ')]),
@@ -103,13 +102,13 @@ function Neofetch({ lang }) {
         <dl>
           {rows.map(([k, v]) => (
             <div key={k} className="break-words">
-              <dt className="inline text-[var(--accent)]">{k}: </dt>
+              <dt className="inline text-[var(--accent2)]">{k}: </dt>
               <dd className="inline text-[var(--ink)]">{v}</dd>
             </div>
           ))}
         </dl>
         <p className="mt-2 flex gap-0" aria-hidden="true">
-          {['#131A25', '#26313F', '#8E99A8', '#C3C7CE', '#E9E4D8', '#E8A851', '#FF5A4D'].map(c => (
+          {['#131A25', '#26313F', '#8794A1', '#C2CAC6', '#E2E8E4', '#7CCFFF', '#3CF27B'].map(c => (
             <span key={c} className="inline-block h-4 w-6" style={{ background: c }} />
           ))}
         </p>
@@ -155,16 +154,16 @@ function Output({ out, lang }) {
 function ProjectWindow({ p, lang, inline }) {
   return (
     <article
-      className={`exp-window flex flex-col border border-[rgba(232,168,81,0.6)] bg-[#0f151e] shadow-[6px_6px_0_rgba(0,0,0,0.35)] ${
+      className={`exp-window flex flex-col border border-[rgba(60,242,123,0.6)] bg-[#0f151e] shadow-[6px_6px_0_rgba(0,0,0,0.35)] ${
         inline ? 'my-3' : 'absolute inset-x-2 bottom-12 max-h-[52vh] sm:inset-x-auto sm:bottom-auto sm:right-[calc(4vw+96px)] sm:top-[18vh] sm:w-[min(430px,34vw)] sm:max-h-none'
       }`}
     >
-      <header className="exp-crt flex items-center justify-between border-b border-[rgba(232,168,81,0.4)] bg-[rgba(232,168,81,0.1)] px-3 py-1 text-[18px] text-[var(--accent)]">
+      <header className="exp-crt flex items-center justify-between border-b border-[rgba(60,242,123,0.4)] bg-[rgba(60,242,123,0.1)] px-3 py-1 text-[18px] text-[var(--accent)]">
         <span>{p.slug} — README</span>
         <span aria-hidden="true" className="flex gap-1.5">
-          <i className="block h-2.5 w-2.5 border border-[rgba(232,168,81,0.7)]" />
-          <i className="block h-2.5 w-2.5 border border-[rgba(232,168,81,0.7)]" />
-          <i className="block h-2.5 w-2.5 bg-[rgba(232,168,81,0.7)]" />
+          <i className="block h-2.5 w-2.5 border border-[rgba(60,242,123,0.7)]" />
+          <i className="block h-2.5 w-2.5 border border-[rgba(60,242,123,0.7)]" />
+          <i className="block h-2.5 w-2.5 bg-[rgba(60,242,123,0.7)]" />
         </span>
       </header>
       <div className="overflow-hidden p-5">
@@ -196,15 +195,15 @@ function ProjectWindow({ p, lang, inline }) {
 function FolderIcon({ kind }) {
   if (kind === 'file')
     return (
-      <span aria-hidden="true" className="relative block h-9 w-7 border border-[rgba(232,168,81,0.8)] bg-[rgba(232,168,81,0.1)]">
-        <span className="absolute left-1.5 right-1.5 top-2 block h-px bg-[rgba(232,168,81,0.7)]" />
-        <span className="absolute left-1.5 right-2.5 top-3.5 block h-px bg-[rgba(232,168,81,0.7)]" />
-        <span className="absolute left-1.5 right-1.5 top-5 block h-px bg-[rgba(232,168,81,0.7)]" />
+      <span aria-hidden="true" className="relative block h-9 w-7 border border-[rgba(60,242,123,0.8)] bg-[rgba(60,242,123,0.1)]">
+        <span className="absolute left-1.5 right-1.5 top-2 block h-px bg-[rgba(60,242,123,0.7)]" />
+        <span className="absolute left-1.5 right-2.5 top-3.5 block h-px bg-[rgba(60,242,123,0.7)]" />
+        <span className="absolute left-1.5 right-1.5 top-5 block h-px bg-[rgba(60,242,123,0.7)]" />
       </span>
     )
   return (
-    <span aria-hidden="true" className="relative block h-7 w-9 border border-[rgba(232,168,81,0.8)] bg-[rgba(232,168,81,0.15)]">
-      <span className="absolute -top-1.5 left-0 block h-1.5 w-4 border border-b-0 border-[rgba(232,168,81,0.8)] bg-[rgba(232,168,81,0.15)]" />
+    <span aria-hidden="true" className="relative block h-7 w-9 border border-[rgba(124,207,255,0.8)] bg-[rgba(124,207,255,0.15)]">
+      <span className="absolute -top-1.5 left-0 block h-1.5 w-4 border border-b-0 border-[rgba(124,207,255,0.8)] bg-[rgba(124,207,255,0.15)]" />
     </span>
   )
 }
@@ -280,8 +279,9 @@ export default function Desktop({ lang, active, mode, reduced, goTo, visible }) 
     }
   }, [active, is3d, reduced])
 
-  // Hangi adımlar görünür: sunucu çıktısında ve 2D'de hepsi; 3D'de etkin adıma kadar.
-  const upTo = !mounted || !is3d ? lastShell : active < firstShell ? -1 : Math.min(active, lastShell)
+  // Hangi adımlar görünür: sunucu çıktısında ve 2D'de hepsi (okunabilir tam oturum);
+  // 3D'de komutlar birikmez — yalnızca etkin adım, temiz bir ekranda.
+  const visibleSteps = !mounted || !is3d ? shellIdx : stops[active]?.shell ? [active] : []
   const current = stops[active]
   const typing = play.stop !== -1
 
@@ -334,13 +334,11 @@ export default function Desktop({ lang, active, mode, reduced, goTo, visible }) 
     }
   }
 
-  const blocks = shellIdx
-    .filter(i => i <= upTo)
-    .map(i => {
+  const blocks = visibleSteps.map(i => {
       const cmds = commandsOf(i)
       const live = play.stop === i
       return (
-        <div key={i} className="mb-3">
+        <div key={i} className={is3d ? 'exp-step-in mb-3' : 'mb-3'}>
           {cmds.map((c, k) => {
             if (live && k > play.cmd) return null
             const typingThis = live && k === play.cmd && !play.out
@@ -368,22 +366,22 @@ export default function Desktop({ lang, active, mode, reduced, goTo, visible }) 
   const terminal = (
     <section
       aria-label="Terminal"
-      className={`exp-window flex flex-col border border-[rgba(232,168,81,0.6)] bg-[#0d1219]/95 shadow-[8px_8px_0_rgba(0,0,0,0.35)] ${
+      className={`exp-window flex flex-col border border-[rgba(60,242,123,0.6)] bg-[#0d1219]/95 shadow-[8px_8px_0_rgba(0,0,0,0.35)] ${
         is3d ? 'absolute inset-x-2 bottom-12 top-14 sm:inset-x-auto sm:bottom-14 sm:left-[max(140px,11vw)] sm:top-20 sm:w-[min(780px,56vw)]' : 'mx-auto max-w-3xl'
       }`}
       onClick={() => inputRef.current?.focus({ preventScroll: true })}
     >
-      <header className="exp-crt flex items-center justify-between border-b border-[rgba(232,168,81,0.4)] bg-[rgba(232,168,81,0.1)] px-3 py-1 text-[18px] text-[var(--accent)]">
+      <header className="exp-crt flex items-center justify-between border-b border-[rgba(60,242,123,0.4)] bg-[rgba(60,242,123,0.1)] px-3 py-1 text-[18px] text-[var(--accent)]">
         <span>xterm — serkan@ursavas: {cwdAfter(current?.shell ? current : stops[firstShell])}</span>
         <span aria-hidden="true" className="flex gap-1.5">
-          <i className="block h-2.5 w-2.5 border border-[rgba(232,168,81,0.7)]" />
-          <i className="block h-2.5 w-2.5 border border-[rgba(232,168,81,0.7)]" />
-          <i className="block h-2.5 w-2.5 bg-[rgba(232,168,81,0.7)]" />
+          <i className="block h-2.5 w-2.5 border border-[rgba(60,242,123,0.7)]" />
+          <i className="block h-2.5 w-2.5 border border-[rgba(60,242,123,0.7)]" />
+          <i className="block h-2.5 w-2.5 bg-[rgba(60,242,123,0.7)]" />
         </span>
       </header>
       <div ref={body} className={`exp-crt crt-glow px-4 py-3 text-[19px] leading-[1.3] text-[var(--ink)] sm:text-[21px] ${is3d ? 'min-h-0 flex-1 overflow-hidden' : ''}`}>
         <p className="text-[var(--muted)]">
-          SerkanOS 2.0 — tty1{is3d && ` · ${t(ui.shell.clickHint, lang)}`}
+          SerkanOS 3.0 — tty1{is3d && ` · ${t(ui.shell.clickHint, lang)}`}
         </p>
         <div className="h-2" />
         {blocks}
@@ -432,7 +430,7 @@ export default function Desktop({ lang, active, mode, reduced, goTo, visible }) 
   return (
     <div
       aria-hidden={!visible}
-      className={`exp-desktop crt-screen fixed inset-0 z-[15] transition-[opacity,transform] duration-500 ${visible ? 'visible scale-100 opacity-100' : 'invisible scale-[0.97] opacity-0'}`}
+      className={`exp-desktop crt-screen fixed inset-0 z-[15] ${visible ? 'is-on visible opacity-100' : 'is-off invisible opacity-0'}`}
     >
       {/* Masaüstü simgeleri */}
       <nav aria-label="Desktop" className="exp-crt absolute left-6 top-24 hidden flex-col gap-6 text-[18px] text-[var(--ink)] sm:flex">
@@ -449,9 +447,9 @@ export default function Desktop({ lang, active, mode, reduced, goTo, visible }) 
       {moto > 0 && !reduced && <Moto key={moto} onDone={() => undefined} />}
 
       {/* Alt panel */}
-      <footer className="exp-crt absolute inset-x-0 bottom-0 flex h-9 items-center justify-between border-t border-[rgba(232,168,81,0.4)] bg-[#0d1219] px-3 text-[18px] text-[var(--accent)]">
+      <footer className="exp-crt absolute inset-x-0 bottom-0 flex h-9 items-center justify-between border-t border-[rgba(60,242,123,0.4)] bg-[#0d1219] px-3 text-[18px] text-[var(--accent)]">
         <span className="flex items-center gap-3">
-          <span className="bg-[var(--accent)] px-2 text-[var(--bg)]">SerkanOS</span>
+          <span className="bg-[var(--accent)] px-2 text-[var(--bg)]">SerkanOS 3.0</span>
           <span className="hidden text-[var(--muted)] sm:inline">[ xterm ]</span>
           {windowProject && <span className="hidden text-[var(--muted)] sm:inline">[ {windowProject.slug} ]</span>}
         </span>

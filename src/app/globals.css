@@ -1,11 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  font-family: 'Fira Code', monospace;
+  font-family: var(--font-fira), 'Fira Code', monospace;
   box-sizing: border-box;
   padding: 0;
   margin: 0;
@@ -67,7 +65,11 @@ body {
 body {
   background-color: #282c33;
   color: #ffffff;
-  font-family: 'Fira Code', monospace;
+  font-family: var(--font-fira), 'Fira Code', monospace;
+}
+
+.legacy-font {
+  font-family: var(--font-fira), 'Fira Code', monospace;
 }
 
 /* Portfolio scaling - sadece admin olmayan sayfalar için */
@@ -127,12 +129,12 @@ html:has(.exp-root.is-3d) {
 
 .exp-link:hover,
 .exp-link:focus-visible {
-  text-decoration-color: var(--accent, #e8a851);
-  color: var(--accent, #e8a851);
+  text-decoration-color: var(--accent, #3cf27b);
+  color: var(--accent, #3cf27b);
 }
 
 .exp-root :focus-visible {
-  outline: 1px solid #e8a851;
+  outline: 1px solid var(--accent, #3cf27b);
   outline-offset: 3px;
 }
 
@@ -154,8 +156,8 @@ html:has(.exp-root.is-3d) {
 
 /* Eski Linux masaüstü: kehribar CRT ekranı */
 .exp-desktop {
-  background-color: #111823;
-  background-image: radial-gradient(rgba(232, 168, 81, 0.07) 1px, transparent 1px);
+  background-color: #10161f;
+  background-image: radial-gradient(rgba(60, 242, 123, 0.07) 1px, transparent 1px);
   background-size: 22px 22px;
 }
 
@@ -178,7 +180,57 @@ html:has(.exp-root.is-3d) {
 }
 
 .crt-glow {
-  text-shadow: 0 0 6px rgba(232, 168, 81, 0.28);
+  text-shadow: 0 0 6px rgba(60, 242, 123, 0.28);
+}
+
+/* Terminal: her adım temiz bir ekranla gelir */
+@keyframes exp-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.exp-step-in {
+  animation: exp-step-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Masaüstü açılışı: CRT tüpü gibi ortadan açılır */
+.exp-desktop.crt-screen {
+  transform-origin: 50% 50%;
+  transition:
+    opacity 0.35s ease,
+    transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 0.45s ease,
+    visibility 0s linear 0.45s;
+}
+
+.exp-desktop.crt-screen.is-on {
+  transition:
+    opacity 0.25s ease,
+    transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 0.45s ease,
+    visibility 0s;
+}
+
+.exp-desktop.crt-screen.is-off {
+  transform: scaleY(0.006);
+  filter: brightness(3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exp-step-in,
+  .exp-moto {
+    animation: none;
+  }
+  .exp-desktop.crt-screen.is-off {
+    transform: none;
+    filter: none;
+  }
 }
 
 @keyframes exp-moto-ride {
@@ -192,7 +244,7 @@ html:has(.exp-root.is-3d) {
 
 .exp-moto {
   animation: exp-moto-ride 1.8s cubic-bezier(0.45, 0.05, 0.6, 0.95) forwards;
-  text-shadow: 0 0 6px rgba(232, 168, 81, 0.35);
+  text-shadow: 0 0 6px rgba(60, 242, 123, 0.35);
 }
 
 /* Admin layout container full height */

@@ -1,11 +1,15 @@
+'use client'
+
 import Image from 'next/image'
 import Link from 'next/link'
 import MainNavigation from './MainNavigation'
+import { useLegacyBase } from './LegacyBase'
 
 const Header = ({ toggleMenu, isOpen }) => {
+  const base = useLegacyBase()
   return (
     <header className="flex justify-between w-full">
-      <Link href="/">
+      <Link href={`${base}/`}>
         <div className="flex items-center space-x-2 lg:text-lg hover:opacity-70">
           <Image
             src="/union.png"

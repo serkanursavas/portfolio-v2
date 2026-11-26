@@ -3,9 +3,30 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Image from 'next/image';
+import { useLegacyBase } from './LegacyBase';
 
 const MainNavigation = ({ isOpen, toggleMenu }) => {
-  const pathname = usePathname();
+  const pathname = usePathname() || '/';
+  const base = useLegacyBase();
+  // Gizli v2'de tüm eski menü; blogda yalnızca ana sayfa (v3) ve blog.
+  const items = base
+    ? [
+        { label: 'home', href: `${base}/` },
+        { label: 'works', href: `${base}/works/` },
+        { label: 'about-me', href: `${base}/about/` },
+        { label: 'blog', href: '/blog/' },
+        { label: 'contacts', href: `${base}/contacts/` },
+      ]
+    : [
+        { label: 'home', href: '/' },
+        { label: 'blog', href: '/blog/' },
+      ];
+  const norm = p => p.replace(/\/$/, '') || '/';
+  const isActive = href => {
+    const h = norm(href);
+    const p = norm(pathname);
+    return h === norm(`${base}/`) || h === '/' ? p === h : p === h || p.startsWith(`${h}/`);
+  };
 
   return (
     <div className="w-full relative">
@@ -17,51 +38,18 @@ const MainNavigation = ({ isOpen, toggleMenu }) => {
           lg:visible lg:opacity-100`}
       >
         <ul className="mt-16 text-4xl space-y-9 font-light text-grey lg:flex lg:space-y-0 lg:mt-0 lg:gap-8 lg:text-lg">
-          <li>
-            <Link
-              href="/"
-              onClick={toggleMenu}
-              className={`${pathname === '/' ? 'text-white' : 'text-grey'} block py-2 px-4 lg:py-1 lg:px-2 hover:text-white transition-colors`}
-            >
-              <span className="text-primary">#</span>home
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/works"
-              onClick={toggleMenu}
-              className={`${pathname === '/works' ? 'text-white' : 'text-grey'} block py-2 px-4 lg:py-1 lg:px-2 hover:text-white transition-colors`}
-            >
-              <span className="text-primary">#</span>works
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/about"
-              onClick={toggleMenu}
-              className={`${pathname === '/about' ? 'text-white' : 'text-grey'} block py-2 px-4 lg:py-1 lg:px-2 hover:text-white transition-colors`}
-            >
-              <span className="text-primary">#</span>about-me
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/blog"
-              onClick={toggleMenu}
-              className={`${pathname === '/blog' || pathname.startsWith('/blog/') ? 'text-white' : 'text-grey'} block py-2 px-4 lg:py-1 lg:px-2 hover:text-white transition-colors`}
-            >
-              <span className="text-primary">#</span>blog
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/contacts"
-              onClick={toggleMenu}
-              className={`${pathname === '/contacts' ? 'text-white' : 'text-grey'} block py-2 px-4 lg:py-1 lg:px-2 hover:text-white transition-colors`}
-            >
-              <span className="text-primary">#</span>contacts
-            </Link>
-          </li>
+          {items.map(item => (
+            <li key={item.label}>
+              <Link
+                href={item.href}
+                onClick={toggleMenu}
+                className={`${isActive(item.href) ? 'text-white' : 'text-grey'} block py-2 px-4 lg:py-1 lg:px-2 hover:text-white transition-colors`}
+              >
+                <span className="text-primary">#</span>
+                {item.label}
+              </Link>
+            </li>
+          ))}
         </ul>
         <div className="mt-28 flex space-x-3 justify-center lg:hidden items-center">
           <a href="https://github.com/serkanursavas" target="_blank" rel="noopener noreferrer">

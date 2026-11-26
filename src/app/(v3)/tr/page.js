@@ -1,5 +1,5 @@
-import Experience from '@/experience/Experience'
-import { pageMetadata } from '@/experience/metadata'
+import Experience from '@/v3/Experience'
+import { pageMetadata } from '@/v3/metadata'
 
 export const metadata = pageMetadata('tr')
 

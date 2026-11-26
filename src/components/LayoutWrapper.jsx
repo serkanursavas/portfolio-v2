@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { usePathname } from 'next/navigation';
 import LayoutCard from './UI/LayoutCard';
 import Header from './Header';
 import MainNavigation from './MainNavigation';
@@ -13,27 +12,11 @@ import AnalyticsProvider from './AnalyticsProvider';
 
 const LayoutWrapper = ({ children }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const pathname = usePathname();
 
   function toggleMenu() {
     setIsOpen(!isOpen);
   }
 
-  // Admin sayfaları için main layout'u atla
-  if (pathname?.startsWith('/admin')) {
-    return <div className="admin-layout h-screen overflow-hidden">{children}</div>
-  }
-
-  // 3D deneyim kendi tam ekran düzenini kullanır
-  const path = pathname?.replace(/\/$/, '') || ''
-  if (path === '' || path === '/tr') {
-    return (
-      <>
-        <AnalyticsProvider />
-        {children}
-      </>
-    )
-  }
 
   return (
     <div className="relative overflow-hidden">

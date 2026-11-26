@@ -9,10 +9,6 @@ import { Rail, damp, fx, v3 } from './shared'
 
 // Panel yerine göre odak noktasını kaydırır: panel soldaysa nesne sağda kalır.
 const PANEL_OFFSET = { left: [1, 0], right: [-1, 0], center: [0, 1] }
-const smoothstep = (a, b, x) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
-  return t * t * (3 - 2 * t)
-}
 
 export default function CameraRig({ reduced, onReady }) {
   const { camera, size } = useThree()
@@ -34,13 +30,11 @@ export default function CameraRig({ reduced, onReady }) {
   const curLook = useRef(v3(stops[0].focus))
   const frames = useRef(0)
   const warp = useRef({ from: 0, to: 0, t: 1, dur: 1, jump: 0 })
-  const flashEl = useRef(null)
 
   useEffect(() => {
-    flashEl.current = document.getElementById('exp-flash')
     if (process.env.NODE_ENV === 'production') return
     // Yalnızca geliştirmede: kamerayı konsoldan incelemek için
-    window.__exp = { camera, look: curLook.current, fx }
+    window.__exp = { camera, look: curLook.current }
     return () => delete window.__exp
   }, [camera])
 
@@ -78,13 +72,9 @@ export default function CameraRig({ reduced, onReady }) {
     const i1 = Math.min(n - 1, i0 + 1)
     const f = THREE.MathUtils.clamp(s - i0, 0, 1)
 
-    // Dünya değiştiren aralıkta ekran kehribar ışıkla dolar; kamera bu sırada atlar.
-    const crossing = i0 !== i1 && stops[i0].world !== stops[i1].world
-    fx.flash = crossing ? smoothstep(0.5, 0.3, Math.abs(f - 0.5)) : 0
-    if (flashEl.current) flashEl.current.style.opacity = String(fx.flash)
-
-    fx.warp = w.t < 1 && w.jump >= 0.5 && !crossing ? Math.sin(Math.PI * w.t) : 0
-    const fovTarget = 50 + fx.warp * 16
+    // Işınlanma sırasında görüş açısı kısa bir an açılır.
+    const warpAmt = w.t < 1 && w.jump >= 0.5 ? Math.sin(Math.PI * w.t) : 0
+    const fovTarget = 50 + warpAmt * 16
     if (Math.abs(camera.fov - fovTarget) > 0.01) {
       camera.fov = fovTarget
       camera.updateProjectionMatrix()
@@ -112,7 +102,7 @@ export default function CameraRig({ reduced, onReady }) {
     if (introEase < 1) tmp.pos.lerpVectors(tmp.look, tmp.pos, 0.45 + 0.55 * introEase)
 
     camera.position.copy(tmp.pos)
-    if (first || reduced || crossing) {
+    if (first || reduced) {
       curLook.current.copy(tmp.look)
     } else {
       const l = 10

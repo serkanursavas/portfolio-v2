@@ -6,12 +6,15 @@ import ProtectedRoute from '../../components/ProtectedRoute'
 import Aside from '../../components/admin-ui/dashboard/aside/aside'
 import Navbar from '../../components/admin-ui/dashboard/navbar/navbar'
 import { usePathname } from 'next/navigation'
+import '@/lib/fontawesome'
 
 function Layout({ children }) {
   return (
-    <AuthProvider>
-      <LayoutContent>{children}</LayoutContent>
-    </AuthProvider>
+    <div className="admin-layout h-screen overflow-hidden">
+      <AuthProvider>
+        <LayoutContent>{children}</LayoutContent>
+      </AuthProvider>
+    </div>
   )
 }
 

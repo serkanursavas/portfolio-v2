@@ -10,8 +10,10 @@ import ButtonPrimary from '@/components/UI/ButtonPrimary'
 import SkillsItems from '@/components/SkillsItems'
 import { useEffect, useState } from 'react'
 import { useAnalytics } from '@/hooks/useAnalytics'
+import { useLegacyBase } from '@/components/LegacyBase'
 
 export default function HomeClient({ projects, categories, skills }) {
+  const base = useLegacyBase()
   // Helper function to group skills by category
   function getSkillsByCategory(category) {
     return skills.filter(skill => skill.category === category)
@@ -69,7 +71,7 @@ export default function HomeClient({ projects, categories, skills }) {
             <div className="hidden sm:block">
               <ButtonPrimary
                 name="Contact me!!"
-                link="/contacts"
+                link={`${base}/contacts/`}
                 icon=""
               />
             </div>
@@ -132,7 +134,7 @@ export default function HomeClient({ projects, categories, skills }) {
               </h2>
               <div className="sm:w-[510px] h-[1px] bg-primary"></div>
             </div>
-            <Link href="/works">
+            <Link href={`${base}/works/`}>
               <div className="flex items-center space-x-2 text-white hover:text-primary transition-colors">
                 <p>View All</p>
                 <ArrowRight size={16} />
@@ -272,7 +274,7 @@ export default function HomeClient({ projects, categories, skills }) {
 
               <ButtonPrimary
                 name="Read More"
-                link="/about"
+                link={`${base}/about/`}
                 icon=""
               />
             </div>

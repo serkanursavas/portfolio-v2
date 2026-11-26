@@ -33,7 +33,7 @@ export default function Scene({ lang, reduced, onReady, paused }) {
 
       {!degraded && (
         <EffectComposer multisampling={4} enableNormalPass={false}>
-          <Bloom mipmapBlur intensity={0.55} luminanceThreshold={0.55} luminanceSmoothing={0.2} />
+          <Bloom mipmapBlur intensity={0.45} luminanceThreshold={0.9} luminanceSmoothing={0.05} />
           <Noise premultiply opacity={0.35} />
           <Vignette offset={0.3} darkness={0.55} />
         </EffectComposer>

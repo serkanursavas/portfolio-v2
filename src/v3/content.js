@@ -11,12 +11,14 @@ export const site = {
   url: 'https://serkanursavas.me',
   name: 'Serkan Ursavaş',
   meta: {
-    title: { en: 'Serkan Ursavaş — Full-stack developer', tr: 'Serkan Ursavaş — Full-stack geliştirici' },
+    title: { en: 'Serkan Ursavaş — Software Engineer', tr: 'Serkan Ursavaş — Yazılım Mühendisi' },
     description: {
-      en: 'Full-stack developer. Java / Spring Boot, Vue, React and React Native — web and mobile products end to end.',
-      tr: 'Full-stack geliştirici. Java / Spring Boot, Vue, React ve React Native ile uçtan uca web ve mobil ürünler.',
+      en: 'Software engineer. Java / Spring Boot, Vue, React and React Native — web and mobile products end to end.',
+      tr: 'Yazılım mühendisi. Java / Spring Boot, Vue, React ve React Native ile uçtan uca web ve mobil ürünler.',
     },
   },
+  // Blogda yazı olmadığı sürece üst menüde gösterilmez (adres /blog/ çalışmaya devam eder).
+  showBlog: false,
 }
 
 export const ui = {
@@ -29,14 +31,12 @@ export const ui = {
   },
   intro: {
     journey: { en: 'Booting the story, from the first day of university.', tr: 'Hikâye yükleniyor; üniversitenin ilk gününden başlayarak.' },
-    projects: { en: 'Expansion cards — things I built.', tr: 'Genişleme kartları — yaptığım işler.' },
   },
   hint: { en: 'scroll · ↑ ↓ · 1–5', tr: 'kaydır · ↑ ↓ · 1–5' },
   kind: {
     education: { en: 'education', tr: 'eğitim' },
     work: { en: 'work', tr: 'iş' },
   },
-  project: { en: 'card', tr: 'kart' },
   blog: { en: 'Blog', tr: 'Blog' },
   copyEmail: { en: 'Copy email address', tr: 'E-posta adresini kopyala' },
   copied: { en: 'Copied', tr: 'Kopyalandı' },
@@ -83,7 +83,7 @@ export const ui = {
 
 export const content = {
   hero: {
-    role: { en: 'Full-stack developer', tr: 'Full-stack geliştirici' },
+    role: { en: 'Software Engineer', tr: 'Yazılım Mühendisi' },
     stack: 'Java · Spring Boot · Vue · React · React Native',
     tagline: {
       en: 'I build web and mobile products end to end — from the database to the last pixel.',
@@ -252,24 +252,21 @@ export const content = {
 
 export const sections = ['hero', 'journey', 'projects', 'skills', 'contact']
 
-// Palet 2 — Gece Mavisi & Kehribar
+// İki renk: Matrix yeşili (ana) + buz mavisi (ikinci); zemin gece mavisi.
 export const palette = {
   bg: '#131A25',
   surface: '#1B2431',
   line: '#26313F',
-  ink: '#E9E4D8',
-  soft: '#C3C7CE',
-  muted: '#8E99A8',
-  accent: '#E8A851',
-  tail: '#FF5A4D',
+  ink: '#E2E8E4',
+  soft: '#C2CAC6',
+  muted: '#8794A1',
+  accent: '#3CF27B',
+  accent2: '#7CCFFF',
   // Masa sahnesi
   wall: '#151D29',
   desk: '#2A2520',
   plastic: '#CFC6B4',
   plasticDark: '#B8AE99',
-  // Anakart
-  pcb: '#1A3142',
-  trace: '#3A5670',
-  chip: '#0E141C',
-  phosphorBg: '#140F07',
+  // Monitör içi: siyah ekran
+  phosphorBg: '#030604',
 }

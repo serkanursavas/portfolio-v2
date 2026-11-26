@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { content, palette, sections, t, ui } from './content'
+import { content, palette, sections, site, t, ui } from './content'
 import { layout, sectionStartIndex } from './layout'
 import { scrollStore } from './scrollStore'
 import { homePath, otherLang, rememberLang, savedLang } from './paths'
@@ -26,6 +26,7 @@ const cssVars = {
   '--soft': palette.soft,
   '--muted': palette.muted,
   '--accent': palette.accent,
+  '--accent2': palette.accent2,
 }
 
 function hasWebGL() {
@@ -56,6 +57,17 @@ function usePrefersReducedMotion() {
 }
 
 const pad = n => String(n).padStart(2, '0')
+
+// Arama motorları için kişi bilgisi (yalnızca herkese açık bilgiler)
+const personJsonLd = lang => ({
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: site.name,
+  jobTitle: t(content.hero.role, lang),
+  url: site.url,
+  sameAs: content.contact.links.map(l => l.href),
+  knowsAbout: content.skills.flatMap(g => g.items),
+})
 const meta = 'exp-mono text-[11px] uppercase tracking-[0.18em] text-[var(--muted)]'
 
 // ─── Paneller ────────────────────────────────────────────────────
@@ -63,18 +75,6 @@ const PANEL_POS = {
   left: 'sm:left-[6vw] sm:right-auto sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2',
   right: 'sm:right-[8vw] sm:left-auto sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2',
   center: 'sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:bottom-[6vh]',
-}
-
-function Tags({ items }) {
-  return (
-    <ul className="mt-4 flex flex-wrap gap-1.5">
-      {items.map(item => (
-        <li key={item} className="exp-mono border border-[var(--line)] px-2 py-0.5 text-[11px] text-[var(--muted)]">
-          {item}
-        </li>
-      ))}
-    </ul>
-  )
 }
 
 // E-posta sayfada düz metin olarak durmaz; tıklayınca birleştirilip kopyalanır.
@@ -133,71 +133,6 @@ function PanelBody({ stop, lang, live, reduced }) {
         </>
       )
 
-    case 'milestone': {
-      const m = stop.data
-      return (
-        <>
-          <p className={meta}>
-            {t(m.years, lang)} · {t(ui.kind[m.kind], lang)}
-          </p>
-          <Scramble as="h3" text={t(m.title, lang)} play={live} reduced={reduced} className="mt-3 text-[24px] font-medium leading-tight tracking-[-0.01em]" />
-          {m.org && <p className="mt-1 text-[15px] text-[var(--soft)]">{t(m.org, lang)}</p>}
-          {m.note && <p className="mt-4 text-[14px] leading-relaxed text-[var(--muted)]">{t(m.note, lang)}</p>}
-          {m.now && (
-            <p className="exp-mono mt-4 text-[11px] uppercase tracking-[0.18em] text-[var(--accent)]">
-              <span className="exp-blink">●</span> {t(ui.live, lang)}
-            </p>
-          )}
-        </>
-      )
-    }
-
-    case 'project': {
-      const p = stop.data
-      const i = content.projects.findIndex(x => x.id === p.id)
-      return (
-        <>
-          <p className={meta}>
-            {t(ui.project, lang)} {pad(i + 1)} / {pad(content.projects.length)}
-          </p>
-          <Scramble as="h3" text={p.title} play={live} reduced={reduced} className="mt-3 text-[28px] font-medium leading-tight tracking-[-0.02em]" />
-          <p className="mt-3 text-[15px] leading-relaxed text-[var(--soft)]">{t(p.blurb, lang)}</p>
-          <Tags items={p.tech} />
-          {p.links.length > 0 && (
-            <ul className="mt-5 flex gap-5 text-[14px]">
-              {p.links.map(l => (
-                <li key={l.href}>
-                  <a className="exp-link" href={l.href} target="_blank" rel="noopener noreferrer">
-                    {l.label} ↗
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )
-    }
-
-    case 'skills':
-      return (
-        <>
-          <p className="exp-mono text-[13px] text-[var(--accent)]">{sectionNo}</p>
-          <Scramble as="h2" text={t(ui.sections.skills, lang)} play={live} reduced={reduced} className="mt-1 text-[32px] font-medium tracking-[-0.02em]" />
-          <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-            {content.skills.map(g => (
-              <div key={g.category.en}>
-                <p className={meta}>{t(g.category, lang)}</p>
-                <ul className="mt-2 space-y-0.5 text-[14px] text-[var(--soft)]">
-                  {g.items.map(item => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </>
-      )
-
     case 'contact':
       return (
         <>
@@ -230,7 +165,7 @@ function Panel({ stop, lang, active, mode, reduced, ready }) {
     mode === '2d'
       ? 'relative mx-auto max-w-2xl px-5'
       : `absolute inset-x-4 bottom-5 max-h-[58vh] overflow-y-auto sm:max-h-none sm:overflow-visible sm:inset-x-auto ${
-          stop.kind === 'skills' ? 'sm:w-[min(760px,86vw)]' : isHero ? 'sm:w-[min(600px,46vw)]' : 'sm:w-[min(440px,40vw)]'
+          isHero ? 'sm:w-[min(600px,46vw)]' : 'sm:w-[min(440px,40vw)]'
         } ${PANEL_POS[stop.panel]}`
   const box = isHero ? 'p-1' : 'border border-[var(--line)] bg-[rgba(19,26,37,0.78)] p-6 backdrop-blur-md'
   const fade = mode === '2d' ? '' : `transition-opacity ${active ? 'opacity-100 duration-500 delay-300' : 'opacity-0 duration-200'}`
@@ -386,6 +321,7 @@ export default function Experience({ lang = 'en' }) {
 
   return (
     <div className={`exp-root ${is3d ? 'is-3d' : 'is-2d'} ${fontVars} relative min-h-screen bg-[var(--bg)] text-[var(--ink)]`} style={cssVars}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd(lang)) }} />
       <a href="#content" className="exp-mono sr-only z-50 bg-[var(--accent)] px-3 py-2 text-[var(--bg)] focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
         {t(ui.skip, lang)}
       </a>
@@ -405,9 +341,11 @@ export default function Experience({ lang = 'en' }) {
           S—U{is3d && <span className="ml-3 hidden text-[var(--muted)] sm:inline">[{pad(active + 1)}/{stops.length}]</span>}
         </button>
         <nav aria-label="Site" className="flex items-center gap-5 text-[var(--muted)]">
-          <Link href="/blog/" className="hover:text-[var(--ink)]">
-            {t(ui.blog, lang)}
-          </Link>
+          {site.showBlog && (
+            <Link href="/blog/" className="hover:text-[var(--ink)]">
+              {t(ui.blog, lang)}
+            </Link>
+          )}
           <Link
             href={`${homePath(other)}${is3d ? `#${stops[active].id}` : ''}`}
             onClick={() => rememberLang(other)}

@@ -1,6 +1,6 @@
 'use client'
 
-// Masadaki eski bilgisayar. Hepsi koddan üretilmiş basit şekiller; model dosyası yok.
+// Masadaki eski bilgisayar (siyah ekran, yeşil fosfor). Hepsi koddan üretilmiş basit şekiller; model dosyası yok.
 
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
@@ -23,7 +23,6 @@ const crtFragment = /* glsl */ `
   uniform sampler2D uMap;
   uniform float uTime;
   uniform float uPower;
-  uniform vec3 uTint;
   varying vec2 vUv;
   void main() {
     vec2 c = vUv - 0.5;
@@ -37,7 +36,6 @@ const crtFragment = /* glsl */ `
     float open = smoothstep(0.0, 0.5, uPower);
     float band = step(abs(c.y), 0.5 * open + 0.004);
     col *= scan * mix(0.5, 1.0, vig) * flick * band * (0.4 + 0.6 * uPower);
-    col += uTint * 0.05 * vig * band * uPower;
     gl_FragColor = vec4(col, 1.0);
     #include <colorspace_fragment>
   }
@@ -74,7 +72,6 @@ function CrtScreen({ lang }) {
           uMap: { value: texture },
           uTime: { value: 0 },
           uPower: { value: 0 },
-          uTint: { value: new THREE.Color(palette.accent) },
         },
       }),
     [texture]
@@ -120,9 +117,10 @@ function CrtScreen({ lang }) {
   return <mesh geometry={geometry} material={material} position={[x, y, z]} />
 }
 
-const AMBER = palette.accent
-const AMBER_DIM = 'rgba(232,168,81,0.45)'
-const AMBER_FAINT = 'rgba(232,168,81,0.10)'
+const GREEN = palette.accent
+const GREEN_DIM = 'rgba(60,242,123,0.45)'
+const GREEN_FAINT = 'rgba(60,242,123,0.05)'
+const CYAN = palette.accent2
 
 function drawScreen(ctx, canvas, s, time, crt, lang, reduced) {
   const W = canvas.width
@@ -139,8 +137,9 @@ function drawScreen(ctx, canvas, s, time, crt, lang, reduced) {
     s.rain = Array.from({ length: 22 }, () => ({ x: r() * W, y: r() * H, v: 30 + r() * 70 }))
   }
   ctx.font = `20px ${crt}`
-  ctx.fillStyle = AMBER_FAINT
-  s.rain.forEach(d => {
+  ctx.fillStyle = GREEN_FAINT
+  // Soluk kod yağmuru yalnızca giriş ekranında; yakın çekimde dikkat dağıtmasın
+  if (s.mode === 'hero') s.rain.forEach(d => {
     if (!reduced) d.y = (d.y + d.v * 0.07) % (H + 80)
     for (let k = 0; k < 6; k++) ctx.fillText(GLYPHS[(Math.random() * GLYPHS.length) | 0], d.x, d.y - k * 20)
   })
@@ -153,36 +152,37 @@ function drawScreen(ctx, canvas, s, time, crt, lang, reduced) {
   }
 
   if (s.mode === 'hero') {
-    line('SERKAN-OS v2.0', 36, 30, 26, AMBER_DIM)
-    line(`© ${new Date().getFullYear()}`, W - 110, 30, 26, AMBER_DIM)
-    line('SERKAN', 36, 150, 96, AMBER)
-    const w = line('URSAVAŞ', 36, 236, 96, AMBER)
+    line('SERKAN-OS 3.0', 36, 30, 26, GREEN_DIM)
+    line(`© ${new Date().getFullYear()}`, W - 110, 30, 26, GREEN_DIM)
+    line('SERKAN', 36, 150, 96, GREEN)
+    const w = line('URSAVAŞ', 36, 236, 96, GREEN)
     const role = `> ${t(content.hero.role, lang).toUpperCase()}`
-    const rw = line(role, 36, 360, 34, AMBER)
+    const rw = line(role, 36, 360, 34, CYAN)
     if (blink) ctx.fillRect(36 + rw + 8, 362, 18, 30)
     void w
   } else if (s.mode === 'boot') {
     const lines = [
-      'SERKAN-OS BIOS v2.0',
+      'SERKAN-OS BIOS 3.0',
       'CPU ............... OK',
       'MEMORY TEST ... 65536K OK',
       lang === 'tr' ? 'YOLCULUK.SYS YÜKLENİYOR' : 'LOADING JOURNEY.SYS',
     ]
     const shown = reduced ? lines.length : Math.min(lines.length, Math.floor(age / 0.18) + 1)
-    lines.slice(0, shown).forEach((l, i) => line(l, 36, 40 + i * 44, 32, i === 0 ? AMBER_DIM : AMBER))
+    lines.slice(0, shown).forEach((l, i) => line(l, 36, 40 + i * 44, 32, i === 0 ? GREEN_DIM : GREEN))
     const p = reduced ? 1 : Math.min(1, Math.max(0, (age - 0.6) / 1.2))
-    ctx.strokeStyle = AMBER
+    // İnce ilerleme çizgisi: büyük düz yeşil alan ekranı boyamasın
+    ctx.strokeStyle = GREEN_DIM
     ctx.lineWidth = 2
-    ctx.strokeRect(36, 250, W - 72, 28)
-    ctx.fillStyle = AMBER
-    ctx.fillRect(40, 254, (W - 80) * p, 20)
-    line(`> BOOT 2018${blink ? '_' : ''}`, 36, 320, 40, AMBER)
+    ctx.strokeRect(36, 256, W - 72, 14)
+    ctx.fillStyle = GREEN
+    ctx.fillRect(40, 260, (W - 80) * p, 6)
+    line(`> BOOT 2018${blink ? '_' : ''}`, 36, 320, 40, GREEN)
   } else {
-    line(lang === 'tr' ? '> İLETİŞİM' : '> CONTACT', 36, 60, 56, AMBER)
-    line(lang === 'tr' ? 'YENİ PROJELERE AÇIK' : 'OPEN TO NEW PROJECTS', 36, 150, 32, AMBER_DIM)
-    line('GITHUB    /serkanursavas', 36, 230, 34, AMBER)
-    line('LINKEDIN  /in/serkanursavas', 36, 278, 34, AMBER)
-    const w = line('> _', 36, 370, 40, AMBER)
+    line(lang === 'tr' ? '> İLETİŞİM' : '> CONTACT', 36, 60, 56, GREEN)
+    line(lang === 'tr' ? 'YENİ PROJELERE AÇIK' : 'OPEN TO NEW PROJECTS', 36, 150, 32, GREEN_DIM)
+    line('GITHUB    /serkanursavas', 36, 230, 34, CYAN)
+    line('LINKEDIN  /in/serkanursavas', 36, 278, 34, CYAN)
+    const w = line('> _', 36, 370, 40, GREEN)
     if (blink) ctx.fillRect(36 + w - 14, 374, 18, 32)
   }
 }
@@ -192,7 +192,7 @@ function Monitor({ lang }) {
   const [mx, my, mz] = desk.monitor
   const led = useRef()
   useFrame(() => {
-    if (led.current) led.current.material.color.set(fx.intro > 0.05 ? palette.accent : '#3a2a12')
+    if (led.current) led.current.material.color.set(fx.intro > 0.05 ? palette.accent : '#12301c')
   })
   return (
     <group>
@@ -312,7 +312,7 @@ function Lamp() {
     if (spot.current) spot.current.target = target
   }, [target])
   useFrame(() => {
-    if (spot.current) spot.current.intensity = 9 * Math.min(1, fx.intro * 1.5)
+    if (spot.current) spot.current.intensity = 7 * Math.min(1, fx.intro * 1.5)
   })
   return (
     <group>
@@ -335,7 +335,7 @@ function Lamp() {
       </mesh>
       <mesh ref={bulb} position={[head[0] + 0.03, head[1] - 0.08, head[2] + 0.03]}>
         <sphereGeometry args={[0.055, 16, 16]} />
-        <meshBasicMaterial color="#ffd9a0" toneMapped={false} />
+        <meshBasicMaterial color="#fff2de" toneMapped={false} />
       </mesh>
       <spotLight
         ref={spot}
@@ -344,7 +344,7 @@ function Lamp() {
         penumbra={0.8}
         distance={6}
         decay={1.6}
-        color="#ffd49a"
+        color="#ffeedd"
         intensity={0}
       />
     </group>
@@ -370,7 +370,7 @@ function Mug() {
 export default function Desk({ lang }) {
   const glow = useRef()
   useFrame(() => {
-    if (glow.current) glow.current.intensity = 1.6 * fx.intro
+    if (glow.current) glow.current.intensity = 0.9 * fx.intro
   })
   return (
     <group>
@@ -388,7 +388,7 @@ export default function Desk({ lang }) {
       <Tower />
       <Lamp />
       <Mug />
-      {/* Ekranın masaya düşen kehribar ışığı */}
+      {/* Ekranın masaya düşen yeşil ışığı */}
       <pointLight ref={glow} position={[0, 0.1, 0.7]} color={palette.accent} intensity={0} distance={3.2} decay={2} />
     </group>
   )
