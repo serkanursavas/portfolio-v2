@@ -47,6 +47,38 @@ export const ui = {
   },
   skip: { en: 'Skip to content', tr: 'İçeriğe geç' },
   live: { en: 'live', tr: 'şu an' },
+  shell: {
+    opened: { en: 'opened in a new window', tr: 'yeni pencerede açıldı' },
+    notFound: { en: 'command not found', tr: 'komut bulunamadı' },
+    tryHelp: { en: 'type help to see commands', tr: 'komutları görmek için help yaz' },
+    clickHint: { en: 'click here and type a command — try help', tr: 'buraya tıklayıp komut yaz — help ile başla' },
+    slOops: { en: 'oops — meant ls. (sl: sport bike, not a train)', tr: 'pardon — ls olacaktı. (sl: tren değil, sport motor)' },
+    help: {
+      en: [
+        ['ls', 'list the current folder'],
+        ['cd journey | projects', 'go to a section'],
+        ['cat <file>', 'read a journey entry'],
+        ['open <project>', 'open a project'],
+        ['neofetch', 'skills'],
+        ['contact', 'get in touch'],
+        ['clear', 'clear what you typed'],
+      ],
+      tr: [
+        ['ls', 'bulunduğun klasörü listele'],
+        ['cd journey | projects', 'bir bölüme git'],
+        ['cat <dosya>', 'yolculuktan bir durağı oku'],
+        ['open <proje>', 'bir projeyi aç'],
+        ['neofetch', 'yetenekler'],
+        ['contact', 'iletişim'],
+        ['clear', 'yazdıklarını temizle'],
+      ],
+    },
+    neofetch: {
+      role: { en: 'Role', tr: 'Rol' },
+      os: { en: 'OS', tr: 'İS' },
+      shell: { en: 'Shell', tr: 'Kabuk' },
+    },
+  },
 }
 
 export const content = {
@@ -64,6 +96,7 @@ export const content = {
   journey: [
     {
       id: 'm-uni',
+      file: '2018-university.md',
       kind: 'education',
       years: '2018',
       chip: { en: 'UNI', tr: 'ÜNİ' },
@@ -72,6 +105,7 @@ export const content = {
     },
     {
       id: 'm-intern',
+      file: '2023-internships.md',
       kind: 'work',
       years: '2023',
       chip: { en: 'INTERN', tr: 'STAJ' },
@@ -83,6 +117,7 @@ export const content = {
     },
     {
       id: 'm-grad',
+      file: '2023-graduation.md',
       kind: 'education',
       years: '2023',
       chip: { en: 'GRAD', tr: 'MEZUN' },
@@ -95,6 +130,7 @@ export const content = {
     },
     {
       id: 'm-ind',
+      file: '2024-ind-bilisim.md',
       kind: 'work',
       years: { en: '2024 — now', tr: '2024 — şimdi' },
       chip: 'CPU',
@@ -111,6 +147,7 @@ export const content = {
   projects: [
     {
       id: 'p-404-squad',
+      slug: '404-squad',
       title: '404 Squad',
       blurb: {
         en: 'Runs a group’s weekly five-a-side football: squads, match sign-ups, line-ups, player ratings and push notifications. Web, iOS and Android.',
@@ -121,6 +158,7 @@ export const content = {
     },
     {
       id: 'p-portfolio',
+      slug: 'portfolio',
       title: 'Portfolio',
       blurb: {
         en: 'This site: Next.js and Three.js on the front, a Go + Redis API with an admin panel behind it, self-hosted with a GitHub Actions deploy.',
@@ -131,6 +169,7 @@ export const content = {
     },
     {
       id: 'p-bachira',
+      slug: 'bachira-shop',
       title: 'Bachira Online Shop',
       blurb: {
         en: 'An online store with a cart, customer accounts, orders and payments.',
@@ -141,6 +180,7 @@ export const content = {
     },
     {
       id: 'p-your-chat',
+      slug: 'your-chat',
       title: 'Your Chat',
       blurb: {
         en: 'Real-time chat app and my university final project.',
@@ -151,6 +191,7 @@ export const content = {
     },
     {
       id: 'p-survey',
+      slug: 'survey-master',
       title: 'Survey Master',
       blurb: {
         en: 'Create surveys, share them and collect answers. Built during an internship.',
@@ -161,6 +202,7 @@ export const content = {
     },
     {
       id: 'p-blog',
+      slug: 'blog',
       title: "Serkan's Blog",
       blurb: {
         en: 'A Markdown-driven blog built with Next.js.',
@@ -203,8 +245,9 @@ export const content = {
     ],
   },
 
-  // "Kara kedi": bölüm geçişinde köşeden bir an geçen kişisel motif.
-  cameos: [{ id: 'motorcycle', after: 'projects' }],
+  // "Kara kedi": projelerden yeteneklere geçerken terminale yanlışlıkla `sl` yazılır
+  // ve ekrandan ASCII bir sport motosiklet geçer (Linux'taki `sl` şakasına selam).
+  cameos: [{ id: 'motorcycle', before: 'skills' }],
 }
 
 export const sections = ['hero', 'journey', 'projects', 'skills', 'contact']

@@ -64,7 +64,8 @@ export default function CameraRig({ reduced, onReady }) {
       w.from = scrollStore.cam
       w.to = target
       w.t = 0
-      w.jump = Math.abs(w.to - w.from)
+      // Kamera konumu değişmiyorsa (terminal adımları) görüş açısı da oynamasın
+      w.jump = camRail.pts[Math.round(w.from)].distanceTo(camRail.pts[w.to]) > 0.05 ? Math.abs(w.to - w.from) : 0
       w.dur = Math.min(1.8, 0.9 + 0.22 * (w.jump - 1))
     }
     if (w.t < 1) {

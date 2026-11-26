@@ -10,6 +10,7 @@ import { scrollStore } from './scrollStore'
 import { homePath, otherLang, rememberLang, savedLang } from './paths'
 import { fontVars } from './fonts'
 import Scramble from './Scramble'
+import Desktop from './Desktop'
 import { useAnalytics } from '@/hooks/useAnalytics'
 
 // three.js yalnızca istemcide ve ayrı bir parça olarak yüklenir.
@@ -221,6 +222,7 @@ function PanelBody({ stop, lang, live, reduced }) {
 }
 
 function Panel({ stop, lang, active, mode, reduced, ready }) {
+  if (stop.shell) return null
   // Şifre çözülme yalnızca 3D'de, sahne hazır ve panel etkinken oynar.
   const live = mode === '3d' && active && ready
   const isHero = stop.kind === 'hero'
@@ -315,6 +317,9 @@ export default function Experience({ lang = 'en' }) {
       // Scroll yarı yolu geçince hedef değişir; kamera kendi süresiyle ışınlanır.
       const idx = Math.round(raw)
       scrollStore.target = idx
+      // Terminal adımlarında 3D duraklatılır; kamera konumu hedefle eş tutulur ki
+      // masaya dönüş tek adımlık bir hareket olsun.
+      if (stops[idx].shell) scrollStore.cam = idx
       if (idx !== activeRef.current) {
         activeRef.current = idx
         setActive(idx)
@@ -364,6 +369,18 @@ export default function Experience({ lang = 'en' }) {
 
   const is3d = mode === '3d'
   const activeSection = stops[active].section
+  const onShell = is3d && !!stops[active].shell
+
+  // Masaüstü ekranı kapladıktan sonra 3D çizimi durdur; çıkarken hemen başlat.
+  const [paused, setPaused] = useState(false)
+  useEffect(() => {
+    if (!onShell) {
+      setPaused(false)
+      return
+    }
+    const id = setTimeout(() => setPaused(true), 650)
+    return () => clearTimeout(id)
+  }, [onShell])
   const other = otherLang(lang)
   const onReady = useCallback(() => setReady(true), [])
 
@@ -376,10 +393,9 @@ export default function Experience({ lang = 'en' }) {
       {is3d && (
         <>
           <div className="fixed inset-0" aria-hidden="true">
-            <Scene lang={lang} reduced={reduced} onReady={onReady} />
+            <Scene lang={lang} reduced={reduced} onReady={onReady} paused={paused} />
           </div>
-          {/* Dünyalar arası geçiş: ekran kehribar ışıkla dolar */}
-          <div id="exp-flash" aria-hidden="true" className="pointer-events-none fixed inset-0 z-[15] bg-[#F1D9AE]" style={{ opacity: 0 }} />
+          <Desktop lang={lang} active={active} mode={mode} reduced={reduced} goTo={goTo} visible={onShell} />
           <Boot lang={lang} ready={ready} reduced={reduced} />
         </>
       )}
@@ -426,11 +442,16 @@ export default function Experience({ lang = 'en' }) {
       )}
 
       <main id="content" className={`relative z-10 ${is3d ? '' : 'space-y-20 pb-24 pt-24'}`}>
-        {stops.map((stop, i) => (
-          <section key={stop.id} id={stop.id} className={is3d ? 'exp-stop relative h-screen' : 'relative scroll-mt-20'}>
-            <Panel stop={stop} lang={lang} active={i === active} mode={mode} reduced={reduced} ready={ready} />
-          </section>
-        ))}
+        {stops.map((stop, i) => {
+          // 2D'de terminal adımları tek bir düz terminal olarak, açılış durağının hemen ardından gösterilir.
+          if (!is3d && stop.shell) return null
+          return (
+            <section key={stop.id} id={stop.id} className={is3d ? 'exp-stop relative h-screen' : 'relative scroll-mt-20'}>
+              <Panel stop={stop} lang={lang} active={i === active} mode={mode} reduced={reduced} ready={ready} />
+              {!is3d && stop.id === 'journey' && <Desktop lang={lang} active={active} mode={mode} reduced={reduced} goTo={goTo} visible />}
+            </section>
+          )
+        })}
       </main>
     </div>
   )

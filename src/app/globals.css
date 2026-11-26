@@ -152,6 +152,49 @@ html:has(.exp-root.is-3d) {
   }
 }
 
+/* Eski Linux masaüstü: kehribar CRT ekranı */
+.exp-desktop {
+  background-color: #111823;
+  background-image: radial-gradient(rgba(232, 168, 81, 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.crt-screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px);
+}
+
+.crt-screen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.5) 100%);
+}
+
+.crt-glow {
+  text-shadow: 0 0 6px rgba(232, 168, 81, 0.28);
+}
+
+@keyframes exp-moto-ride {
+  from {
+    transform: translateX(-60vw);
+  }
+  to {
+    transform: translateX(110vw);
+  }
+}
+
+.exp-moto {
+  animation: exp-moto-ride 1.8s cubic-bezier(0.45, 0.05, 0.6, 0.95) forwards;
+  text-shadow: 0 0 6px rgba(232, 168, 81, 0.35);
+}
+
 /* Admin layout container full height */
 .admin-layout {
   height: 100vh !important;

@@ -103,7 +103,7 @@ function CrtScreen({ lang }) {
     material.uniforms.uPower.value = fx.intro
     const s = state.current
     const stop = layout.stops[scrollStore.target]
-    const mode = stop?.screen ?? 'boot'
+    const mode = stop?.crt ?? 'boot'
     if (mode !== s.mode) {
       s.mode = mode
       s.since = clock.elapsedTime
