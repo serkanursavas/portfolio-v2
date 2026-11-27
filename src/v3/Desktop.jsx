@@ -164,7 +164,7 @@ function AppWindow({ title, inline, wide, children }) {
       className={`exp-window exp-step-in flex flex-col border border-[rgba(60,242,123,0.6)] bg-[#0f151e] shadow-[6px_6px_0_rgba(0,0,0,0.35)] ${
         inline
           ? 'my-3'
-          : `absolute inset-x-2 bottom-12 max-h-[56vh] sm:inset-x-auto sm:bottom-auto sm:right-[calc(4vw+40px)] sm:top-[16vh] sm:max-h-[70vh] ${
+          : `absolute inset-x-2 bottom-12 max-h-[56svh] sm:inset-x-auto sm:bottom-auto sm:right-[calc(4vw+40px)] sm:top-[16vh] sm:max-h-[70vh] ${
               wide ? 'sm:w-[min(520px,40vw)]' : 'sm:w-[min(430px,34vw)]'
             }`
       }`}
@@ -520,31 +520,34 @@ export default function Desktop({ lang, active, mode, reduced, goTo, visible }) 
       className={`exp-desktop crt-screen fixed inset-0 z-[15] ${visible ? 'is-on visible opacity-100' : 'is-off invisible opacity-0'}`}
     >
       <DesktopRain active={visible && !reduced} />
-      {/* Masaüstü simgeleri */}
-      <nav aria-label="Desktop" className="exp-crt absolute left-6 top-24 hidden flex-col gap-6 text-[18px] text-[var(--ink)] sm:flex">
-        {icons.map(ic => (
-          <button key={ic.label} type="button" onClick={() => goTo(indexOf(ic.to))} className="group flex w-24 flex-col items-center gap-1.5 text-center">
-            <FolderIcon kind={ic.kind} />
-            <span className="px-1 group-hover:bg-[var(--accent)] group-hover:text-[var(--bg)]">{ic.label}</span>
-          </button>
-        ))}
-      </nav>
+      {/* İçerik görünür alanda kalır: iOS'ta alttaki adres çubuğunun altına girmez */}
+      <div className="exp-safe">
+        {/* Masaüstü simgeleri */}
+        <nav aria-label="Desktop" className="exp-crt absolute left-6 top-24 hidden flex-col gap-6 text-[18px] text-[var(--ink)] sm:flex">
+          {icons.map(ic => (
+            <button key={ic.label} type="button" onClick={() => goTo(indexOf(ic.to))} className="group flex w-24 flex-col items-center gap-1.5 text-center">
+              <FolderIcon kind={ic.kind} />
+              <span className="px-1 group-hover:bg-[var(--accent)] group-hover:text-[var(--bg)]">{ic.label}</span>
+            </button>
+          ))}
+        </nav>
 
-      {terminal}
-      {windowProject && <ProjectWindow key={windowProject.id} p={windowProject} lang={lang} />}
-      {windowAbout && <AboutWindow lang={lang} />}
-      {moto > 0 && !reduced && <Moto key={moto} onDone={() => undefined} />}
+        {terminal}
+        {windowProject && <ProjectWindow key={windowProject.id} p={windowProject} lang={lang} />}
+        {windowAbout && <AboutWindow lang={lang} />}
+        {moto > 0 && !reduced && <Moto key={moto} onDone={() => undefined} />}
 
-      {/* Alt panel */}
-      <footer className="exp-crt absolute inset-x-0 bottom-0 flex h-9 items-center justify-between border-t border-[rgba(60,242,123,0.4)] bg-[#0d1219] px-3 text-[18px] text-[var(--accent)]">
-        <span className="flex items-center gap-3">
-          <span className="bg-[var(--accent)] px-2 text-[var(--bg)]">OS</span>
-          <span className="hidden text-[var(--muted)] sm:inline">[ xterm ]</span>
-          {windowProject && <span className="hidden text-[var(--muted)] sm:inline">[ {windowProject.slug} ]</span>}
-          {windowAbout && <span className="hidden text-[var(--muted)] sm:inline">[ about.md ]</span>}
-        </span>
-        <Clock />
-      </footer>
+        {/* Alt panel */}
+        <footer className="exp-crt absolute inset-x-0 bottom-0 flex h-9 items-center justify-between border-t border-[rgba(60,242,123,0.4)] bg-[#0d1219] px-3 text-[18px] text-[var(--accent)]">
+          <span className="flex items-center gap-3">
+            <span className="bg-[var(--accent)] px-2 text-[var(--bg)]">OS</span>
+            <span className="hidden text-[var(--muted)] sm:inline">[ xterm ]</span>
+            {windowProject && <span className="hidden text-[var(--muted)] sm:inline">[ {windowProject.slug} ]</span>}
+            {windowAbout && <span className="hidden text-[var(--muted)] sm:inline">[ about.md ]</span>}
+          </span>
+          <Clock />
+        </footer>
+      </div>
     </div>
   )
 }

@@ -109,8 +109,19 @@ html:has(.exp-root.is-3d)::-webkit-scrollbar {
 }
 
 .exp-stop {
+  /* svh: mobil tarayıcı çubukları açıkken görünen yükseklik — içerik çubuğun altına girmez */
+  height: 100vh;
+  height: 100svh;
   scroll-snap-align: start;
   scroll-snap-stop: always;
+}
+
+/* Sabit katmanların içeriği: en fazla görünen (küçük) viewport kadar yüksek, üstten hizalı */
+.exp-safe {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 100%;
+  height: min(100%, 100svh);
 }
 
 /* Sinyal tipografi ve küçük yardımcılar */

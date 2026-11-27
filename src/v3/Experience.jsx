@@ -164,7 +164,7 @@ function Panel({ stop, lang, active, mode, reduced, ready }) {
   const pos =
     mode === '2d'
       ? 'relative mx-auto max-w-2xl px-5'
-      : `absolute inset-x-4 bottom-5 max-h-[58vh] overflow-y-auto sm:max-h-none sm:overflow-visible sm:inset-x-auto ${
+      : `absolute inset-x-4 bottom-5 max-h-[58svh] overflow-y-auto sm:max-h-none sm:overflow-visible sm:inset-x-auto ${
           isHero ? 'sm:w-[min(600px,46vw)]' : 'sm:w-[min(440px,40vw)]'
         } ${PANEL_POS[stop.panel]}`
   const box = isHero ? 'p-1' : 'border border-[var(--line)] bg-[rgba(19,26,37,0.78)] p-6 backdrop-blur-md'
@@ -211,13 +211,15 @@ function Boot({ lang, ready, reduced }) {
   return (
     <div
       aria-hidden="true"
-      className={`exp-crt fixed inset-0 z-50 flex items-end bg-[var(--bg)] p-6 text-[22px] uppercase leading-7 text-[var(--accent)] transition-opacity duration-700 sm:p-10 ${done ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
+      className={`exp-crt fixed inset-0 z-50 bg-[var(--bg)] text-[22px] uppercase leading-7 text-[var(--accent)] transition-opacity duration-700 ${done ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
     >
-      <div>
-        {line(true, t(ui.boot.renderer, lang), stage >= 1)}
-        {line(stage >= 1, t(ui.boot.lattice, lang), ready)}
-        {line(ready, t(ui.boot.signal, lang), false)}
-        {!ready && <span className="exp-blink">█</span>}
+      <div className="exp-safe flex items-end p-6 sm:p-10">
+        <div>
+          {line(true, t(ui.boot.renderer, lang), stage >= 1)}
+          {line(stage >= 1, t(ui.boot.lattice, lang), ready)}
+          {line(ready, t(ui.boot.signal, lang), false)}
+          {!ready && <span className="exp-blink">█</span>}
+        </div>
       </div>
     </div>
   )
@@ -248,7 +250,9 @@ export default function Experience({ lang = 'en' }) {
   useEffect(() => {
     if (mode !== '3d') return
     const onScroll = () => {
-      const raw = Math.min(stops.length - 1, Math.max(0, window.scrollY / window.innerHeight))
+      // Durak yüksekliği ölçülür: iOS'ta innerHeight araç çubuğuyla değişir, durak (100svh) değişmez.
+      const h = document.querySelector('.exp-stop')?.offsetHeight || window.innerHeight
+      const raw = Math.min(stops.length - 1, Math.max(0, window.scrollY / h))
       // Scroll yarı yolu geçince hedef değişir; kamera kendi süresiyle ışınlanır.
       const idx = Math.round(raw)
       scrollStore.target = idx
@@ -363,7 +367,7 @@ export default function Experience({ lang = 'en' }) {
           // 2D'de terminal adımları tek bir düz terminal olarak, açılış durağının hemen ardından gösterilir.
           if (!is3d && stop.shell) return null
           return (
-            <section key={stop.id} id={stop.id} className={is3d ? 'exp-stop relative h-screen' : 'relative scroll-mt-20'}>
+            <section key={stop.id} id={stop.id} className={is3d ? 'exp-stop relative' : 'relative scroll-mt-20'}>
               <Panel stop={stop} lang={lang} active={i === active} mode={mode} reduced={reduced} ready={ready} />
               {!is3d && stop.id === 'about' && <Desktop lang={lang} active={active} mode={mode} reduced={reduced} goTo={goTo} visible />}
             </section>
