@@ -98,6 +98,17 @@ export default function CameraRig({ reduced, onReady }) {
     const k = Math.min(dist * (portrait ? 0.2 : 0.26), 3)
     tmp.look.addScaledVector(tmp.right, -sx * k).addScaledVector(tmp.up, -sy * k)
 
+    // Dikey ekranda (telefon) yatay görüş daralır; sahne sığsın diye kamera
+    // odak noktasından orantılı olarak geri çekilir.
+    // Monitör yakın çekimi (açılış) ekran genişliğinin sığması için daha fazla geri çekilir.
+    const aspect = size.width / size.height
+    if (aspect < 1) {
+      const a = Math.max(aspect, 0.3)
+      const factorOf = st => (st.crt === 'boot' || st.shell ? 1.6 / a : 1.05 / a)
+      const back = Math.min(4, THREE.MathUtils.lerp(factorOf(stops[i0]), factorOf(stops[i1]), f))
+      if (back > 1) tmp.pos.sub(tmp.look).multiplyScalar(back).add(tmp.look)
+    }
+
     // Açılışta kamera monitöre yakından başlar ve geri çekilir.
     if (introEase < 1) tmp.pos.lerpVectors(tmp.look, tmp.pos, 0.45 + 0.55 * introEase)
 

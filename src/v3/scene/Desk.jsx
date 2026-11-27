@@ -155,7 +155,7 @@ function drawScreen(ctx, canvas, s, time, crt, lang, reduced) {
   }
 
   if (s.mode === 'hero') {
-    line('SERKAN-OS 3.0', 36, 30, 26, GREEN_DIM)
+    line('OS 3.0', 36, 30, 26, GREEN_DIM)
     line(`© ${new Date().getFullYear()}`, W - 110, 30, 26, GREEN_DIM)
     line('SERKAN', 36, 150, 96, GREEN)
     const w = line('URSAVAŞ', 36, 236, 96, GREEN)
@@ -165,10 +165,10 @@ function drawScreen(ctx, canvas, s, time, crt, lang, reduced) {
     void w
   } else if (s.mode === 'boot') {
     const lines = [
-      'SERKAN-OS BIOS 3.0',
+      'BIOS 3.0',
       'CPU ............... OK',
       'MEMORY TEST ... 65536K OK',
-      lang === 'tr' ? 'SERKAN-OS YÜKLENİYOR' : 'LOADING SERKAN-OS',
+      lang === 'tr' ? 'SİSTEM YÜKLENİYOR' : 'LOADING SYSTEM',
     ]
     const shown = reduced ? lines.length : Math.min(lines.length, Math.floor(age / 0.18) + 1)
     lines.slice(0, shown).forEach((l, i) => line(l, 36, 40 + i * 44, 32, i === 0 ? GREEN_DIM : GREEN))

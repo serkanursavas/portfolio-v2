@@ -82,25 +82,10 @@ function Cat({ m, lang }) {
   )
 }
 
-function About({ lang }) {
-  return (
-    <div className="my-1 border-l border-[var(--line)] pl-4">
-      <p className="text-[var(--muted)]"># {t(ui.sections.about, lang).toLowerCase()}</p>
-      <h2 className="text-[30px] leading-tight text-[var(--accent)] sm:text-[36px]">Serkan Ursavaş</h2>
-      <p className="text-[var(--accent2)]">{t(content.hero.role, lang)}</p>
-      {t(content.about, lang).map(p => (
-        <p key={p.slice(0, 24)} className="mt-2 max-w-[66ch] text-[var(--soft)]">
-          {p}
-        </p>
-      ))}
-    </div>
-  )
-}
-
 function Neofetch({ lang }) {
   const n = ui.shell.neofetch
   const rows = [
-    [t(n.os, lang), 'SerkanOS 3.0'],
+    [t(n.os, lang), 'OS 3.0'],
     [t(n.role, lang), t(content.hero.role, lang)],
     [t(n.shell, lang), 'zsh'],
     ...content.skills.map(g => [t(g.category, lang), g.items.join(', ')]),
@@ -147,7 +132,11 @@ function Output({ out, lang }) {
     case 'neofetch':
       return <Neofetch lang={lang} />
     case 'about':
-      return <About lang={lang} />
+      return (
+        <p className="text-[var(--soft)]">
+          → <span className="text-[var(--ink)]">about.md</span> {t(ui.shell.opened, lang)}
+        </p>
+      )
     case 'sl':
       return <p className="text-[var(--muted)]">{t(ui.shell.slOops, lang)}</p>
     case 'help':
@@ -168,22 +157,48 @@ function Output({ out, lang }) {
 }
 
 // Proje penceresi
-function ProjectWindow({ p, lang, inline }) {
+// Masaüstünde açılan pencere çerçevesi (proje README'leri ve about.md)
+function AppWindow({ title, inline, wide, children }) {
   return (
     <article
-      className={`exp-window flex flex-col border border-[rgba(60,242,123,0.6)] bg-[#0f151e] shadow-[6px_6px_0_rgba(0,0,0,0.35)] ${
-        inline ? 'my-3' : 'absolute inset-x-2 bottom-12 max-h-[52vh] sm:inset-x-auto sm:bottom-auto sm:right-[calc(4vw+96px)] sm:top-[18vh] sm:w-[min(430px,34vw)] sm:max-h-none'
+      className={`exp-window exp-step-in flex flex-col border border-[rgba(60,242,123,0.6)] bg-[#0f151e] shadow-[6px_6px_0_rgba(0,0,0,0.35)] ${
+        inline
+          ? 'my-3'
+          : `absolute inset-x-2 bottom-12 max-h-[56vh] sm:inset-x-auto sm:bottom-auto sm:right-[calc(4vw+40px)] sm:top-[16vh] sm:max-h-[70vh] ${
+              wide ? 'sm:w-[min(520px,40vw)]' : 'sm:w-[min(430px,34vw)]'
+            }`
       }`}
     >
-      <header className="exp-crt flex items-center justify-between border-b border-[rgba(60,242,123,0.4)] bg-[rgba(60,242,123,0.1)] px-3 py-1 text-[18px] text-[var(--accent)]">
-        <span>{p.slug} — README</span>
+      <header className="exp-crt flex shrink-0 items-center justify-between border-b border-[rgba(60,242,123,0.4)] bg-[rgba(60,242,123,0.1)] px-3 py-1 text-[18px] text-[var(--accent)]">
+        <span>{title}</span>
         <span aria-hidden="true" className="flex gap-1.5">
           <i className="block h-2.5 w-2.5 border border-[rgba(60,242,123,0.7)]" />
           <i className="block h-2.5 w-2.5 border border-[rgba(60,242,123,0.7)]" />
           <i className="block h-2.5 w-2.5 bg-[rgba(60,242,123,0.7)]" />
         </span>
       </header>
-      <div className="overflow-hidden p-5">
+      <div className={inline ? 'p-5' : 'min-h-0 overflow-y-auto overscroll-contain p-5'}>{children}</div>
+    </article>
+  )
+}
+
+function AboutWindow({ lang, inline }) {
+  return (
+    <AppWindow title="about.md" inline={inline} wide>
+      <h2 className="exp-crt text-[34px] leading-none text-[var(--ink)]">Serkan Ursavaş</h2>
+      <p className="exp-mono mt-2 text-[13px] text-[var(--accent)]">{t(content.hero.role, lang)}</p>
+      {t(content.about, lang).map(p => (
+        <p key={p.slice(0, 24)} className="mt-3 text-[15px] leading-relaxed text-[var(--soft)]">
+          {p}
+        </p>
+      ))}
+    </AppWindow>
+  )
+}
+
+function ProjectWindow({ p, lang, inline }) {
+  return (
+    <AppWindow title={`${p.slug} — README`} inline={inline}>
         <h3 className="exp-crt text-[34px] leading-none text-[var(--ink)]">{p.title}</h3>
         <p className="mt-3 text-[15px] leading-relaxed text-[var(--soft)]">{t(p.blurb, lang)}</p>
         <ul className="mt-4 flex flex-wrap gap-1.5">
@@ -204,8 +219,7 @@ function ProjectWindow({ p, lang, inline }) {
             ))}
           </ul>
         )}
-      </div>
-    </article>
+    </AppWindow>
   )
 }
 
@@ -417,6 +431,7 @@ export default function Desktop({ lang, active, mode, reduced, goTo, visible }) 
                 <CommandLine cwd={stops[i].cwd} cmd={c.cmd} chars={typingThis ? play.chars : null} cursor={typingThis} />
                 {showOut && <Output out={c.out} lang={lang} />}
                 {!is3d && c.out.type === 'open' && <ProjectWindow p={c.out.data} lang={lang} inline />}
+                {!is3d && c.out.type === 'about' && <AboutWindow lang={lang} inline />}
               </div>
             )
           })}
@@ -424,7 +439,9 @@ export default function Desktop({ lang, active, mode, reduced, goTo, visible }) 
       )
     })
 
-  const windowProject = is3d && current?.out?.type === 'open' && (play.stop !== active || play.out) ? current.out.data : null
+  const outputShown = play.stop !== active || play.out
+  const windowProject = is3d && current?.out?.type === 'open' && outputShown ? current.out.data : null
+  const windowAbout = is3d && current?.out?.type === 'about' && outputShown
   const icons = [
     { label: 'about.md', kind: 'file', to: 'sh-about' },
     { label: 'journey/', kind: 'folder', to: 'sh-journey' },
@@ -451,7 +468,7 @@ export default function Desktop({ lang, active, mode, reduced, goTo, visible }) 
       </header>
       <div ref={body} className={`exp-crt crt-glow px-4 py-3 text-[19px] leading-[1.3] text-[var(--ink)] sm:text-[21px] ${is3d ? 'min-h-0 flex-1 overflow-hidden' : ''}`}>
         <p className="text-[var(--muted)]">
-          SerkanOS 3.0 — tty1{is3d && ` · ${t(ui.shell.clickHint, lang)}`}
+          OS 3.0 — tty1{is3d && ` · ${t(ui.shell.clickHint, lang)}`}
         </p>
         <div className="h-2" />
         {blocks}
@@ -515,14 +532,16 @@ export default function Desktop({ lang, active, mode, reduced, goTo, visible }) 
 
       {terminal}
       {windowProject && <ProjectWindow key={windowProject.id} p={windowProject} lang={lang} />}
+      {windowAbout && <AboutWindow lang={lang} />}
       {moto > 0 && !reduced && <Moto key={moto} onDone={() => undefined} />}
 
       {/* Alt panel */}
       <footer className="exp-crt absolute inset-x-0 bottom-0 flex h-9 items-center justify-between border-t border-[rgba(60,242,123,0.4)] bg-[#0d1219] px-3 text-[18px] text-[var(--accent)]">
         <span className="flex items-center gap-3">
-          <span className="bg-[var(--accent)] px-2 text-[var(--bg)]">SerkanOS 3.0</span>
+          <span className="bg-[var(--accent)] px-2 text-[var(--bg)]">OS</span>
           <span className="hidden text-[var(--muted)] sm:inline">[ xterm ]</span>
           {windowProject && <span className="hidden text-[var(--muted)] sm:inline">[ {windowProject.slug} ]</span>}
+          {windowAbout && <span className="hidden text-[var(--muted)] sm:inline">[ about.md ]</span>}
         </span>
         <Clock />
       </footer>
